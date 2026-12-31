@@ -9,6 +9,7 @@ turns before it out again, also there.
 | --- | --- | --- |
 | [`world-host`](world-host) | no | keeps the pace, remembers what happened, answers `/health` and `/` |
 | [`civcraft`](civcraft) | yes | the game, its player, and why a city was lost |
+| [`plug`](plug) | yes | its class in OGAR, `0x1B01`, and the events in it, as a hot-plug |
 | [`trial-judge`](../experiments/trial-judge) | no | which played-out alternative may be called a cause |
 
 Another game needs a `World`: one step, and how things stand. To say why
@@ -33,5 +34,6 @@ There is no password, so the service has no public address.
 ## Not there yet
 
 - Ada: no line to her, and no persona in the game. See Linear EXO-684.
-- A restart goes on from the save, but the numbers of the moments begin at 1
-  again, and a city lost right after it can only be followed back to there.
+- With a volume at `/data` a restart goes on with the game. The numbers of the
+  moments begin at 1 again, and a city lost right after it can only be followed
+  back to there.

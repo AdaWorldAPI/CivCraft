@@ -1,0 +1,4 @@
+# OGAR asks for this one; CivCraft itself is pinned a patch below.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]

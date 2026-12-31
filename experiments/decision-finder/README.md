@@ -59,7 +59,7 @@ not lose the city again, the finder stops with an error.
 
 24 generated games (tiny map, seeds 93001–93024), saved on turn 100 with
 `sonata-horizon` on seat 1 and played on for up to 100 turns. The seat lost 14
-cities in 9 of them: 7 taken in war, 3 changed sides in peace, 4 destroyed.
+cities in 11 of them: 7 taken in war, 3 changed sides in peace, 4 destroyed.
 
 | | Cities |
 | --- | --- |

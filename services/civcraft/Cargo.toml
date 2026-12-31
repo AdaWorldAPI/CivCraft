@@ -1,0 +1,32 @@
+# CivCraft as a service: a game that plays itself, in which one nation reasons with lance-graph
+# in this process. Needs lance-graph and ndarray checked out beside CivCraft.
+[package]
+name = "civcraft-service"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+world-host = { path = "../world-host" }
+# The nation's player, and why it lost a city.
+border-recipes = { path = "../../experiments/border-recipes" }
+decision-finder = { path = "../../experiments/decision-finder" }
+civcraft-mapgen = { path = "../../crates/civcraft-mapgen" }
+civcraft-sim = { path = "../../crates/civcraft-sim", features = ["scenarios"] }
+
+[patch."https://github.com/AdaWorldAPI/ndarray"]
+ndarray = { path = "../../../ndarray" }
+
+[patch."https://github.com/AdaWorldAPI/lance-graph"]
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+causal-edge = { path = "../../../lance-graph/crates/causal-edge" }
+
+[workspace]
+
+[profile.dev]
+opt-level = 2
+
+# Same release profile as the CivCraft workspace.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

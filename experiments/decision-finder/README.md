@@ -23,7 +23,8 @@ Needs `lance-graph` and `ndarray` checked out beside CivCraft.
 
 To make a save: `headless_sim --seed 93001 --map-size tiny --turns 100
 --seat-agent 1=sonata-horizon --save-campaign my.save`. Players that can be given
-another order are `sonata-director`, `-passthrough`, `-horizon` and `-weigh`.
+another order are `sonata-director`, `-passthrough`, `-horizon`, `-recipes` and
+`-weigh`.
 
 ## What it does
 

@@ -1,7 +1,8 @@
-//! What the played-out lanes of one decision may claim.
+//! What the played-out lanes of one decision may claim. This crate knows no game: whoever uses
+//! it fixes a goal, such as "the city is still ours", and says which games kept it.
 //!
-//! `W0` is the order that was given and `W1..=63` the others. A lane is certified as `Causes`
-//! only if it kept the city clearly more often than `W0` in two trials with separate dice.
+//! `W0` is what was done and `W1..=63` the alternatives. A lane is certified as `Causes` only
+//! if it kept the goal clearly more often than `W0` in two trials with separate dice.
 //! "Clearly" is an exact paired test: every lane plays the same seeds, so only the seeds on
 //! which two lanes differ count. `CertificationModel::causes` has no such test of its own.
 
@@ -29,7 +30,7 @@ const KEPT: u8 = 1;
 const CLASS: ClassId = 0x1801;
 const RAIL: RailAxis = RailAxis::Taxonomy;
 
-/// Whether each game of a trial kept the city, by seed.
+/// Whether each game of a trial kept the goal, by seed.
 pub type Outcomes = Vec<bool>;
 /// The trials of a lane.
 pub type Trials = Vec<Outcomes>;
@@ -69,7 +70,7 @@ pub fn clearly_better(given: &[bool], other: &[bool]) -> bool {
     by_chance(changed(given, other)) < CHANCE
 }
 
-/// The edge of a lane: how often it kept the city, and `n/(n+1)` for that many games.
+/// The edge of a lane: how often it kept the goal, and `n/(n+1)` for that many games.
 fn edge(games: &[bool]) -> CausalEdge64 {
     let n = games.len() as f64;
     let byte = |x: f64| (x * 255.0).round() as u8;
@@ -102,7 +103,7 @@ pub struct Verdict {
     /// The edges of all lanes, `W0` first; the pool has set each one's lane.
     pub edges: Vec<CausalEdge64>,
     /// The certified lane that lands. `None` without one, when two are equally good, or when
-    /// the best still loses the city more often than not.
+    /// the best still misses the goal more often than not.
     pub lane: Option<u8>,
 }
 
@@ -176,7 +177,7 @@ pub fn lanes() -> SlotPool {
 mod tests {
     use super::*;
 
-    /// Two trials in which so many of 32 games keep the city, at the same rate in 96.
+    /// Two trials in which so many of 32 games keep the goal, at the same rate in 96.
     fn games(kept: usize) -> Trials {
         GAMES
             .map(|n| (0..n).map(|i| i < kept * n / 32).collect())
@@ -227,7 +228,7 @@ mod tests {
         let mut pool = lanes();
         let two = judge(&mut pool, &games(0), &[games(30), games(30)]);
         assert_eq!((two.causes().count(), two.lane), (2, None));
-        // Better than nothing, yet the city falls in two games of three.
+        // Better than nothing, yet the goal is missed in two games of three.
         let poor = judge(&mut pool, &games(0), &[games(10)]);
         assert_eq!((poor.causes().count(), poor.lane), (1, None));
     }

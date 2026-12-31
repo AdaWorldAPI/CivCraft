@@ -8,14 +8,13 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+border-recipes = { path = "../border-recipes" }
 civcraft-agents = { path = "../../crates/civcraft-agents" }
 civcraft-sim = { path = "../../crates/civcraft-sim", features = ["scenarios"] }
 # W0 is what happened, W1..=63 the orders that were not given.
 lance-graph-thought-git = { path = "../../../lance-graph/crates/lance-graph-thought-git" }
-causal-edge = { path = "../../../lance-graph/crates/causal-edge" }
-lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
-# `pearl`: what an executed trial may certify.
-lance-graph-planner = { path = "../../../lance-graph/crates/lance-graph-planner" }
+# Which lane is a cause.
+trial-judge = { path = "../trial-judge" }
 
 # The type of a player's effective settings, in `SeatAgent`.
 serde_json = "1"

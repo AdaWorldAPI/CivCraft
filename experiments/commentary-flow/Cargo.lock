@@ -167,6 +167,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "border-recipes"
+version = "0.1.0"
+dependencies = [
+ "causal-edge 0.2.0 (git+https://github.com/AdaWorldAPI/lance-graph?rev=2888180ed17748d4db1c81d11841304e10e8b42c)",
+ "civcraft-agents",
+ "civcraft-headless",
+ "civcraft-sim",
+ "lance-graph-contract",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -187,6 +198,11 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 [[package]]
 name = "causal-edge"
 version = "0.2.0"
+
+[[package]]
+name = "causal-edge"
+version = "0.2.0"
+source = "git+https://github.com/AdaWorldAPI/lance-graph?rev=2888180ed17748d4db1c81d11841304e10e8b42c#2888180ed17748d4db1c81d11841304e10e8b42c"
 
 [[package]]
 name = "cc"
@@ -259,6 +275,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "civcraft-headless"
+version = "1.0.0"
+dependencies = [
+ "civcraft-mapgen",
+ "civcraft-scenarios",
+ "civcraft-sim",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "civcraft-mapgen"
+version = "1.0.0"
+dependencies = [
+ "civcraft-rules",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "civcraft-profile-schema"
 version = "1.0.0"
 dependencies = [
@@ -271,6 +307,17 @@ version = "1.0.0"
 dependencies = [
  "serde",
  "toml",
+]
+
+[[package]]
+name = "civcraft-scenarios"
+version = "1.0.0"
+dependencies = [
+ "civcraft-mapgen",
+ "civcraft-rules",
+ "civcraft-sim",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -447,13 +494,12 @@ dependencies = [
 name = "decision-finder"
 version = "0.1.0"
 dependencies = [
- "causal-edge",
+ "border-recipes",
  "civcraft-agents",
  "civcraft-sim",
- "lance-graph-contract",
- "lance-graph-planner",
  "lance-graph-thought-git",
  "serde_json",
+ "trial-judge",
 ]
 
 [[package]]
@@ -1256,7 +1302,7 @@ name = "lance-graph-planner"
 version = "0.1.0"
 dependencies = [
  "bgz17",
- "causal-edge",
+ "causal-edge 0.2.0",
  "lance-graph-contract",
  "lance-graph-cypher",
  "ndarray",
@@ -1292,7 +1338,7 @@ dependencies = [
 name = "lance-graph-thought-git"
 version = "0.0.0"
 dependencies = [
- "causal-edge",
+ "causal-edge 0.2.0",
  "lance-graph-contract",
  "ndarray",
 ]
@@ -1547,7 +1593,7 @@ name = "p64-bridge"
 version = "0.1.0"
 dependencies = [
  "bgz17",
- "causal-edge",
+ "causal-edge 0.2.0",
 ]
 
 [[package]]
@@ -3151,6 +3197,16 @@ dependencies = [
  "futures-task",
  "pin-project",
  "tracing",
+]
+
+[[package]]
+name = "trial-judge"
+version = "0.1.0"
+dependencies = [
+ "causal-edge 0.2.0",
+ "lance-graph-contract",
+ "lance-graph-planner",
+ "lance-graph-thought-git",
 ]
 
 [[package]]

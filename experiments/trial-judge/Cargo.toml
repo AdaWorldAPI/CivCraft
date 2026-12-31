@@ -1,0 +1,25 @@
+# What played-out alternatives may claim. Knows no game: a trial is a list of outcomes.
+# Needs lance-graph and ndarray checked out beside CivCraft.
+[package]
+name = "trial-judge"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# W0 is what happened, W1..=63 what was not done.
+lance-graph-thought-git = { path = "../../../lance-graph/crates/lance-graph-thought-git" }
+causal-edge = { path = "../../../lance-graph/crates/causal-edge" }
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+# `pearl`: what an executed trial may certify.
+lance-graph-planner = { path = "../../../lance-graph/crates/lance-graph-planner" }
+
+[patch."https://github.com/AdaWorldAPI/ndarray"]
+ndarray = { path = "../../../ndarray" }
+
+[patch."https://github.com/AdaWorldAPI/lance-graph"]
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+
+[workspace]
+
+[profile.dev]
+opt-level = 2

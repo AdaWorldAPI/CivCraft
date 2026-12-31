@@ -1,6 +1,7 @@
 //! The player of a lane: the seat's own player, from its own notes and its own view, with at
 //! most one order it did not give itself.
 
+use border_recipes::recipes::Recipes;
 use civcraft_agents::border::{
     Answer, Directed, Horizon, PassThrough, Question, Strategist, Weigh, evidence::Record,
 };
@@ -159,6 +160,7 @@ pub fn registry(id: AgentId, given: Option<Given>) -> Option<(AgentRegistry, &'s
         3 => ("sonata-director", lane(PassThrough, given, seen)),
         4 => ("sonata-passthrough", lane(PassThrough, given, seen)),
         5 => ("sonata-horizon", lane(Horizon, given, seen)),
+        6 => ("sonata-recipes", lane(Recipes, given, seen)),
         8 => ("sonata-weigh", lane(Weigh, given, seen)),
         _ => return None,
     };

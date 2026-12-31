@@ -1,0 +1,7 @@
+# Runs a world that goes on by itself, and answers whether it is alive. Knows no game.
+[package]
+name = "world-host"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]

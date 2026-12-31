@@ -10,15 +10,15 @@
 //! In every lane the player sees what it would have seen. Only the order comes from outside,
 //! so a finding says that the order would have helped, not that the player could have known.
 
-pub mod judge;
 pub mod lane;
 
-use civcraft_agents::AGENTS;
+pub use trial_judge as judge;
+
 use civcraft_sim::agent_api::{AgentId, AgentRegistry, CityId};
 use civcraft_sim::scenario::{Simulation, fixtures::WorldBuilder};
 use judge::{GAMES, Outcomes, Trials, Verdict, clearly_better};
 use lance_graph_thought_git::slots::SlotPool;
-use lane::{Given, Order};
+use lane::{Given, Order, Seen};
 use std::collections::VecDeque;
 use std::hash::{Hash, Hasher};
 use std::path::Path;
@@ -84,6 +84,7 @@ pub struct Loss {
 }
 
 /// A game before a turn, and the turn the seat plays in it.
+#[derive(Clone)]
 struct Before {
     game: Simulation,
     turn: u32,
@@ -99,14 +100,15 @@ pub fn load(
     seat: usize,
     player: Option<&str>,
 ) -> Result<(Simulation, AgentId), String> {
-    let mut game = Simulation::load_campaign_with_agents(path, AGENTS)
+    let players = border_recipes::registry();
+    let mut game = Simulation::load_campaign_with_agents(path, players)
         .map_err(|e| format!("cannot load {}: {e}", path.display()))?;
     game.enable_all_civilizations_as_ai();
     let name = player.or(game.seat_agent_name(seat));
     let name = name.ok_or_else(|| {
         format!("seat {seat} has no Sonata player in this save: name one with --as")
     })?;
-    let entry = AGENTS.by_name(name);
+    let entry = players.by_name(name);
     let entry = entry.ok_or_else(|| format!("there is no player {name}"))?;
     if lane::registry(entry.id, None).is_none() {
         return Err(format!("{name} cannot be given another order"));
@@ -149,10 +151,11 @@ fn attach(game: &mut Simulation, registry: AgentRegistry) {
     game.attach_agents(registry).expect("the seat's own agent");
 }
 
-struct Finder<'a> {
+#[derive(Clone)]
+struct Finder {
     seat: usize,
     id: AgentId,
-    options: &'a Options,
+    options: Options,
 }
 
 /// A lane to play: its player, and in a null run its own dice.
@@ -161,7 +164,7 @@ struct Course {
     dice: u64,
 }
 
-impl Finder<'_> {
+impl Finder {
     /// Plays a trial of every course from the same copy: whether each game kept the city, and
     /// how the game stood at the end.
     fn trial(
@@ -291,72 +294,151 @@ impl Finder<'_> {
     }
 }
 
-/// Plays the loaded game on and looks for the last order that could have kept each lost city.
-/// `found` hears of every loss as soon as it is settled.
-///
-/// # Panics
-/// When a copy of the game, played on with its own dice, does not lose the city again: then a
-/// lane would not start from what really happened.
-pub fn find(
-    mut game: Simulation,
-    (seat, id): (usize, AgentId),
-    options: &Options,
-    mut found: impl FnMut(&Loss),
-) -> Vec<Loss> {
-    let finder = Finder { seat, id, options };
-    let mut pool = judge::lanes();
-    let mut losses = Vec::new();
-    let mut past: VecDeque<Before> = VecDeque::new();
-    let (registry, seen) = lane::registry(id, None).expect("checked when loading");
-    attach(&mut game, registry);
-    for _ in 0..options.turns {
-        if game.game_over().is_some() {
-            break;
+/// A city that was just lost, with the game as it was before each of the last turns. Nothing
+/// has been tried yet. It needs nothing of the game that goes on, so another thread can take it.
+pub struct Case {
+    finder: Finder,
+    loss: Loss,
+    past: Vec<Before>,
+}
+
+impl Case {
+    /// The loss as far as it is known.
+    #[must_use]
+    pub fn loss(&self) -> &Loss {
+        &self.loss
+    }
+
+    /// Looks for the last order that could have kept the city.
+    ///
+    /// # Panics
+    /// When a copy of the game, played on with its own dice, does not lose the city again: then
+    /// a lane would not start from what really happened.
+    #[must_use]
+    pub fn settle(self, pool: &mut SlotPool) -> Loss {
+        let Self {
+            finder,
+            mut loss,
+            past,
+        } = self;
+        let (registry, _) = lane::registry(finder.id, None).expect("checked by Watch::new");
+        for before in past.iter().rev() {
+            let mut again = before.game.clone();
+            attach(&mut again, registry);
+            for _ in before.turn..=loss.turn {
+                again.simulate_turn();
+            }
+            assert!(
+                !ours(&again, finder.seat, loss.city),
+                "the copy of turn {} differs",
+                before.turn
+            );
+            let tried = finder.try_turn(pool, before, loss.city, loss.turn);
+            let settled = tried.settles();
+            loss.tried.push(tried);
+            if settled && !finder.options.null {
+                break;
+            }
         }
-        let before = game.clone();
-        let held: Vec<_> = game
+        loss
+    }
+}
+
+/// A game that is played on turn by turn while the finder watches the cities of one seat.
+pub struct Watch {
+    finder: Finder,
+    game: Simulation,
+    past: VecDeque<Before>,
+    seen: &'static Seen,
+}
+
+impl Watch {
+    /// Watches `seat`, which agent `id` plays.
+    ///
+    /// # Errors
+    /// When the turns of that player cannot be repeated with another order.
+    pub fn new(
+        mut game: Simulation,
+        (seat, id): (usize, AgentId),
+        options: Options,
+    ) -> Result<Self, String> {
+        let lane = lane::registry(id, None);
+        let (registry, seen) = lane.ok_or("this player cannot be given another order")?;
+        game.attach_agents(registry).map_err(|e| e.to_string())?;
+        Ok(Self {
+            finder: Finder { seat, id, options },
+            game,
+            past: VecDeque::new(),
+            seen,
+        })
+    }
+
+    #[must_use]
+    pub fn game(&self) -> &Simulation {
+        &self.game
+    }
+
+    /// Plays one turn, unless the game is over. A case for each city the seat lost in it.
+    pub fn turn(&mut self) -> Vec<Case> {
+        if self.game.game_over().is_some() {
+            return Vec::new();
+        }
+        let seat = self.finder.seat;
+        let before = self.game.clone();
+        let held: Vec<_> = self
+            .game
             .cities_owned_by(seat)
             .map(|c| (c.id, c.name.clone()))
             .collect();
-        game.simulate_turn();
-        let turn = seen.load(Ordering::Relaxed);
-        past.push_back(Before { game: before, turn });
-        if past.len() > options.back {
-            past.pop_front();
+        self.game.simulate_turn();
+        let turn = self.seen.load(Ordering::Relaxed);
+        self.past.push_back(Before { game: before, turn });
+        if self.past.len() > self.finder.options.back {
+            self.past.pop_front();
         }
-        for (city, name) in held {
-            if ours(&game, seat, city) {
-                continue;
-            }
-            let mut loss = Loss {
+        let lost = held
+            .into_iter()
+            .filter(|(city, _)| !ours(&self.game, seat, *city));
+        lost.map(|(city, name)| Case {
+            finder: self.finder.clone(),
+            loss: Loss {
                 city,
                 name,
                 turn,
-                taken: game
+                taken: self
+                    .game
                     .city_by_id(city)
-                    .map(|c| (c.owner, game.at_war(seat, c.owner))),
+                    .map(|c| (c.owner, self.game.at_war(seat, c.owner))),
                 tried: Vec::new(),
-            };
-            for before in past.iter().rev().filter(|b| ours(&b.game, seat, city)) {
-                let mut again = before.game.clone();
-                attach(&mut again, registry);
-                for _ in before.turn..=turn {
-                    again.simulate_turn();
-                }
-                assert!(
-                    !ours(&again, seat, city),
-                    "the copy of turn {} differs",
-                    before.turn
-                );
-                let tried = finder.try_turn(&mut pool, before, city, turn);
-                let settled = tried.settles();
-                loss.tried.push(tried);
-                if settled && !options.null {
-                    break;
-                }
-            }
-            // The copies replayed their turns through the same player.
-            seen.store(turn, Ordering::Relaxed);
+            },
+            past: self
+                .past
+                .iter()
+                .filter(|b| ours(&b.game, seat, city))
+                .cloned()
+                .collect(),
+        })
+        .collect()
+    }
+}
+
+/// Plays the loaded game on for [`Options::turns`] and returns every lost city, see
+/// [`Case::settle`]. `found` hears of every loss as soon as it is settled.
+///
+/// # Panics
+/// When `id` is not a player that [`load`] accepts, and as [`Case::settle`] does.
+pub fn find(
+    game: Simulation,
+    seat: (usize, AgentId),
+    options: &Options,
+    mut found: impl FnMut(&Loss),
+) -> Vec<Loss> {
+    let mut losses = Vec::new();
+    let mut watch = Watch::new(game, seat, options.clone()).expect("checked when loading");
+    let mut pool = judge::lanes();
+    for _ in 0..options.turns {
+        for case in watch.turn() {
+            let loss = case.settle(&mut pool);
             found(&loss);
             losses.push(loss);
         }

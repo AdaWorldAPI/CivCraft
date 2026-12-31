@@ -28,8 +28,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "border-recipes"
+version = "0.1.0"
+dependencies = [
+ "causal-edge 0.2.0 (git+https://github.com/AdaWorldAPI/lance-graph?rev=2888180ed17748d4db1c81d11841304e10e8b42c)",
+ "civcraft-agents",
+ "civcraft-headless",
+ "civcraft-sim",
+ "lance-graph-contract",
+]
+
+[[package]]
 name = "causal-edge"
 version = "0.2.0"
+
+[[package]]
+name = "causal-edge"
+version = "0.2.0"
+source = "git+https://github.com/AdaWorldAPI/lance-graph?rev=2888180ed17748d4db1c81d11841304e10e8b42c#2888180ed17748d4db1c81d11841304e10e8b42c"
 
 [[package]]
 name = "civcraft-agents"
@@ -40,6 +56,17 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
+]
+
+[[package]]
+name = "civcraft-headless"
+version = "1.0.0"
+dependencies = [
+ "civcraft-mapgen",
+ "civcraft-scenarios",
+ "civcraft-sim",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -92,15 +119,14 @@ dependencies = [
 name = "decision-finder"
 version = "0.1.0"
 dependencies = [
- "causal-edge",
+ "border-recipes",
  "civcraft-agents",
  "civcraft-mapgen",
  "civcraft-scenarios",
  "civcraft-sim",
- "lance-graph-contract",
- "lance-graph-planner",
  "lance-graph-thought-git",
  "serde_json",
+ "trial-judge",
 ]
 
 [[package]]
@@ -174,7 +200,7 @@ name = "lance-graph-planner"
 version = "0.1.0"
 dependencies = [
  "bgz17",
- "causal-edge",
+ "causal-edge 0.2.0",
  "lance-graph-contract",
  "lance-graph-cypher",
  "ndarray",
@@ -192,7 +218,7 @@ dependencies = [
 name = "lance-graph-thought-git"
 version = "0.0.0"
 dependencies = [
- "causal-edge",
+ "causal-edge 0.2.0",
  "lance-graph-contract",
  "ndarray",
 ]
@@ -297,7 +323,7 @@ name = "p64-bridge"
 version = "0.1.0"
 dependencies = [
  "bgz17",
- "causal-edge",
+ "causal-edge 0.2.0",
 ]
 
 [[package]]
@@ -578,6 +604,16 @@ name = "tracing-core"
 version = "0.1.37"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
+
+[[package]]
+name = "trial-judge"
+version = "0.1.0"
+dependencies = [
+ "causal-edge 0.2.0",
+ "lance-graph-contract",
+ "lance-graph-planner",
+ "lance-graph-thought-git",
+]
 
 [[package]]
 name = "unicode-ident"

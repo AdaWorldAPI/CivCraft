@@ -137,8 +137,15 @@ impl Game {
                     .ok()
             });
         let game = match kept {
-            Some((game, _)) => game,
-            None => new_game(seconds())?,
+            Some((game, _)) => {
+                println!("The game goes on at turn {}.", game.turn());
+                game
+            }
+            None => {
+                let kept = if save.is_some() { "is" } else { "is not" };
+                println!("A new game begins. It {kept} saved.");
+                new_game(seconds())?
+            }
         };
         let id = registry()
             .by_name(PLAYER)

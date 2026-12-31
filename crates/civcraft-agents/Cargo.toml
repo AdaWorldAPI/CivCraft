@@ -13,4 +13,5 @@ toml.workspace = true
 
 [dev-dependencies]
 civcraft-mapgen = { path = "../civcraft-mapgen" }
+civcraft-scenarios = { path = "../civcraft-scenarios", features = ["scenarios"] }
 civcraft-sim = { path = "../civcraft-sim", features = ["scenarios"] }

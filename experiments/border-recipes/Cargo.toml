@@ -1,0 +1,21 @@
+[package]
+name = "border-recipes"
+version = "0.1.0"
+edition = "2024"
+default-run = "border-recipes"
+
+[dependencies]
+civcraft-agents = { path = "../../crates/civcraft-agents" }
+civcraft-headless = { path = "../../crates/civcraft-headless", features = ["scenarios"] }
+civcraft-sim = { path = "../../crates/civcraft-sim" }
+lance-graph-contract = { git = "https://github.com/AdaWorldAPI/lance-graph", rev = "2888180ed17748d4db1c81d11841304e10e8b42c" }
+causal-edge = { git = "https://github.com/AdaWorldAPI/lance-graph", rev = "2888180ed17748d4db1c81d11841304e10e8b42c" }
+
+# Its own workspace: an experiment the CivCraft workspace does not see.
+[workspace]
+
+# Same release profile as the CivCraft workspace.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

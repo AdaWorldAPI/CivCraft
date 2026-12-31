@@ -392,7 +392,8 @@ pub(crate) fn assess(view: &SeatView<'_>, memory: &Memory, cities: &[OwnCity]) -
             // Remember it as a precautionary front while the warning lasts.
             // Level one still shares the treasury's normal garrison cap.
             let front = front.max(u8::from(
-                memory.director.enabled && memory.director.fronts.alerted(place),
+                (memory.director.enabled && memory.director.fronts.alerted(place))
+                    || memory.orders.guard == Some(place),
             ));
             let usual = exposed_minimum(view, city);
             let minimum = garrison_minimum(usual, front, arrival, &memory.profile.defense);

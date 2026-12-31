@@ -20,6 +20,7 @@ them differ in deliberation alone. The code is in
 | `sonata-horizon` | 5 | What became of this rival's earlier visits, and an imagined attack. |
 | `sonata-recipes` | 6 | Horizon plus executed lance-graph recipes. Separate binary, see [`experiments/border-recipes`](../experiments/border-recipes/README.md). |
 | `sonata-recorded` | 7 | Replies from a file, `border-crossing` only. Separate binary. The replies were written by hand. |
+| `sonata-weigh` | 8 | The chance of war, what a guard would change, what the city is worth and what the guard costs, kept apart and multiplied. |
 
 Ids 6 and 7 are taken, though `headless_sim` does not register them.
 
@@ -69,7 +70,11 @@ are answered under the same orders. Sonata's memory layout is unchanged.
 - An answer acts once, on the turn and version it was made for.
 - Imagined attacks compare plans. They never enter the record of a rival.
 
-## Results (2026-12-31)
+## First results (2026-12-31)
+
+Measured at commit `bb5f1785`. They stay here as the baseline. Horizon then still
+put the guard back after every soldier had been seen elsewhere. The second round
+below has that fixed.
 
 **Staged crossing.** Horizon sent the guard at the first sighting, turn 23, so
 two defenders stood there when the war came, against the Director's one. This is
@@ -120,19 +125,103 @@ an 80-turn game at seed 42 and 60-turn games at seeds 7 and 99 gave the same
 events, changes and final figures as before, for both older players. The
 pass-through matched the Director in the scenarios and in the seed 42 game.
 
+## Second round: four quantities apart (2026-12-31)
+
+Horizon worked out whether a guard would help and then ignored it, and it took a
+missing imagined attack for danger. The imagined answer is also a poor guide: at
+the staged crossing it says that the city falls with or without the guard,
+because it lets the attack come at once.
+
+`sonata-weigh` keeps these apart:
+
+- **Chance of war:** measured rates. Horizon's "trust" is gone.
+- **Effect of a guard:** the chance that the city holds with and without it, from
+  the game's combat forecast, over every turn the attack could come. It costs no
+  imagined turns. Unknown stays unknown, and is a reason to look.
+- **Worth of the city:** Sonata's own value for a city, in shields.
+- **Cost of the guard:** 0.25 shields for a spare soldier, 20 for a recruit. Guesses.
+
+The effect is close to the truth. At the crossing it says 41% without a guard and
+87% once the guard has arrived. Over 100 seeds the city held 53 and 83 times.
+
+| Staged crossing, seeds 101–200 | City held |
+| --- | ---: |
+| Director | 53 |
+| Horizon | 83 |
+| Weigh | 53 |
+| Weigh, a spare soldier costs nothing | 83 |
+
+At a 2.7% chance of war Weigh finds the guard not worth 0.25 shields, so it gives
+up what Horizon won. The outcome hangs on a guessed cost.
+
+Whole games on seeds not used before (93001–93016, otherwise as above):
+
+| Change against the pass-through | Score | Cities | Guards in visits: war / quiet |
+| --- | ---: | ---: | ---: |
+| Horizon | −2.4 ± 2.8 | −0.1 ± 0.3 | 7 of 49 / 219 |
+| Weigh | −2.6 ± 2.0 | −0.2 ± 0.2 | 0 of 58 / 29 |
+| Weigh, spare soldier free | −7.1 ± 4.0 | 0.0 ± 0.4 | 3 of 45 / 247 |
+
+None is better than leaving it to the Director. Weigh's forecasts are the first
+that are not worse than "peace will last": skill +0.02, +0.03 and +0.08 at 2, 5
+and 20 turns. That comes from the right overall rate. They hardly tell one visit
+from another: a visit that led to war got the higher chance 55% of the time, and
+50% would be a coin.
+
+## What the evidence earns in lance-graph
+
+[`certify`](../experiments/border-recipes/src/bin/certify.rs) puts our visits and
+the 100 staged pairs through lance-graph's certification folds and writes the
+result into `CausalEdge64` bits 59–63, the `EpistemicState5` field. "By chance" is
+the share of 2,000 shuffles of the exposure that earn at least as much.
+
+| Relation | Seeds 91001–16 | By chance | Seeds 93001–16 | By chance |
+| --- | --- | ---: | --- | ---: |
+| Three or more soldiers → war | `CausalCandidate` | 0.6% | `Related` | 82% |
+| Two or more soldiers → war | `CausalCandidate` | 1.8% | `Related` | 81% |
+| An earlier war after a visit → war | `Related` | 66% | `Related` | 67% |
+| Annoyed or furious → war | `Associated` | 94% | `Open` | 100% |
+
+| Relation | Trial | Earned | By chance |
+| --- | --- | --- | ---: |
+| Guard → city holds, staged crossing | 83 of 100 against 53 of 100 | `Causes` | 44% |
+
+- The field keeps two of our claims in their place: observation stops at
+  `CausalCandidate`, and only an executed trial reaches `Causes`.
+- The folds compare rates and have no test against chance. `Related` and below say
+  almost nothing. `Causes` is right here (31 seeds against 1), but any difference
+  between the arms earns it, so noise does 44% of the time.
+- A certificate belongs to its population. Force size lost its rung on new games.
+- The shuffles treat visits in one game as independent, so the true shares are
+  higher still.
+- Whether something was observed, remembered or imagined is not part of the field.
+  lance-graph keeps that with the evidence. Neither are times: the current edge
+  layout has none.
+- The topology stays `Unknown`. Only a recorded chain of steps may change it.
+
+`sonata-weigh` does not read these certificates yet.
+
 ## Still open
 
-- **Forecast.** Start from a measured base rate, and test it on seeds not used
-  here. Expect far fewer guards.
-- **Adaptive horizons and persona.** Neither exists yet. Only fixed windows were
-  measured.
+- **What predicts war.** Nothing tried so far does: earlier visits, attitude or the
+  number of soldiers. Better inputs come before a better policy.
+- **Certificates.** Before a policy relies on one it needs a margin or a test
+  against chance, and a second population. That belongs in lance-graph.
+- **Persona.** ada-rs's personality compiles on its own: its original files with
+  six small dependencies, without Lance or DataFusion, 100 tests passing. An
+  official crate means moving those files inside ada-rs. A disposition should
+  choose what to look into and leave the chances alone.
+- **Questions that stay open.** A question still ends on its due turn, even when
+  nobody knows where the soldiers went.
+- **Recipes.** Of the 34 contract kernels 7 do what their name says and 14 only
+  rearrange data. The planner holds real versions of 4, 7, 8 and 11. See
+  [`RECIPES.md`](../experiments/border-recipes/RECIPES.md).
 - **A live model.** None has been asked. `Recorded` holds the prompt, its version
   and the provenance of each reply.
 - **The lance-graph trigger.** At the revisions read, `BatchWriter::cast` records
   intent and wakes nobody, and rs-graph-llm has no Pregel code. The reader here
   is fed in the same process. A live trigger has to carry seat and version.
-- **ada-rs and rs-graph-llm players.** Not built. Taking ada-rs's personality
-  module means taking its full crate, Lance and DataFusion included.
+- **ada-rs and rs-graph-llm players.** Not built.
 - **Not measured.** Allocations, resident memory, tokens and cost.
 - One guard order at a time: with several, the soonest due city wins.
 

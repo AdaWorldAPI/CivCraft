@@ -207,6 +207,58 @@ the share of 2,000 shuffles of the exposure that earn at least as much.
 
 `sonata-weigh` does not read these certificates yet.
 
+## Can the method be trusted?
+
+Checked on 2026-12-31 together with the decision finder of stockfish-rs, using its
+`judge` at `bd6f6be`: a cause needs two trials that each pass Fisher's exact test at
+1%, the first with 32 games a lane and the second with 96. The outcome is whether
+the city is held.
+
+**Identical players.** 3,200 games of the Director, cut into arms with different
+seeds, 20,000 decisions drawn from them:
+
+| Seeds | Clear in the first trial | False causes | lance-graph's bare comparison |
+| --- | --- | --- | --- |
+| Scrambled | 0.41% | 0 | 46% |
+| Consecutive | 4.60% | 14 (0.07%) | 47% |
+
+Consecutive seeds are not independent: the game's generator is a single word, so
+neighbouring seeds give similar games. Totals of 32 consecutive games vary 2.3 times
+as much as independent games would. Use scrambled seeds. Our earlier trials used
+consecutive ones, so the guard was tested again with scrambled seeds: 19 against 31 of
+32, then 50 against 81 of 96. Game by game, 12 changed for the better and none for
+the worse, then 32 and 1. It is still a cause.
+
+**The forecast in `effect.rs`.** Twelve positions with one defender: one to four
+Archers, Swordsmen or Horsemen, 96 pairs each. The forecast is the one for a guard
+that arrives in time.
+
+| | Forecast error, mean | Bias |
+| --- | --- | --- |
+| Held without the guard | 0.16 | −0.16 |
+| Held with the guard | 0.06 | +0.02 |
+| What the guard adds | 0.19 | +0.17 |
+
+It promises almost twice what the guard adds (0.40 against 0.22) and does not rank
+the positions (correlation 0.19). One likely reason: the Director sends a second
+defender by itself once war breaks out, and the forecast does not know that. With two
+defenders already there it promises 0.20 on average, but the order then changed none
+of 1,152 pairs.
+
+**Opponents.** In the staged scenario the attacker follows a script and never reacts.
+In whole games a computer nation follows fixed rules, applied anew to the real state,
+the garrison included. It does not foresee our policy. Handing the attackers to those
+rules after the declaration of war, 96 pairs over 20 turns:
+
+| Swordsmen | Script: held without, with | Rules: held without, with |
+| --- | --- | --- |
+| 1 | 60, 91 | 96, 96 |
+| 2 | 34, 55 | 37, 60 |
+| 3 | 12, 29 | 13, 34 |
+
+A lone Swordsman waits for others and never attacks, so there the guard is worth
+nothing. The script had made it look like a cause.
+
 ## Still open
 
 - **What predicts war.** Nothing tried so far does: earlier visits, attitude or the

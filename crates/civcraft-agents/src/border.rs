@@ -9,21 +9,26 @@
 //! play under the resulting [`Orders`]. Prompts between turns are answered
 //! under the same orders.
 
+mod effect;
 pub mod evidence;
 mod horizon;
 mod imagine;
 mod recorded;
+mod weigh;
 
 pub use crate::sonata::Orders;
+pub use effect::Effect;
 pub use evidence::{LEADS, TACTICAL};
 pub use horizon::{GUARD_AT, Horizon};
 pub use imagine::Imagined;
 pub use recorded::{Recorded, prompt_text};
+pub use weigh::Weigh;
 
 use crate::sonata::{Sonata, seam};
 use bincode::Options;
 use civcraft_sim::agent_api::{
-    AgentMemory, CityId, Command, MAX_MEMORY_BYTES, Prompt, SeatAgent, SeatTurn, SeatView, UnitId,
+    AgentMemory, Attitude, CityId, Command, MAX_MEMORY_BYTES, Prompt, SeatAgent, SeatTurn,
+    SeatView, UnitId,
 };
 use evidence::{Beliefs, Consumed, Episode, Log, Outcome, Record, Sight, Tile, Track, Wake, Watch};
 use serde::{Deserialize, Serialize};
@@ -62,6 +67,8 @@ pub struct Question {
     pub record: Record,
     /// The chance of war within each of [`LEADS`], in hundredths.
     pub chances: [u8; 3],
+    /// How the rival's leader feels about us, as its advisor says.
+    pub attitude: Option<Attitude>,
     pub defenders: usize,
     pub guarded: bool,
     /// The last turn on which a spare soldier can still arrive first.
@@ -70,9 +77,16 @@ pub struct Question {
     /// What an attack now would do, under each option, if the units in sight
     /// attacked at once. A comparison of plans, not evidence of intent.
     pub imagined: Option<Imagined>,
+    /// How much a guard would change, with its uncertainty. `None` is unknown.
+    pub effect: Option<Effect>,
 }
 
 impl Question {
+    /// Every unit was seen again, away from our cities.
+    pub fn all_away(&self) -> bool {
+        self.units.iter().all(|t| t.sight == Sight::Away)
+    }
+
     pub fn unseen(&self) -> usize {
         let lost = |t: &&Track| matches!(t.sight, Sight::Unseen | Sight::Vacant);
         self.units.iter().filter(lost).count()
@@ -116,6 +130,17 @@ pub trait Strategist: Sync {
     /// Whether to spend imagined turns on [`Question::imagined`].
     fn imagines(&self) -> bool {
         false
+    }
+
+    /// Whether to work out [`Question::effect`].
+    fn weighs(&self) -> bool {
+        false
+    }
+
+    /// The forecast written down when `units` soldiers come near: the chance
+    /// of war within each of [`LEADS`], in hundredths.
+    fn chances(&self, record: &Record, _units: usize) -> [u8; 3] {
+        record.chances()
     }
 }
 
@@ -268,7 +293,7 @@ impl<S: Strategist> SeatAgent for Directed<S> {
     fn take_turn(&self, turn: &mut SeatTurn<'_>) {
         let seat = turn.view().seat();
         let (mut notes, sonata) = Notes::split(turn.memory(), seat);
-        learn(turn, &mut notes);
+        self.learn(turn, &mut notes);
         self.deliberate(turn, &mut notes, &sonata);
         notes.orders = orders(turn, &mut notes.beliefs);
         *turn.memory() = sonata;
@@ -285,30 +310,6 @@ impl<S: Strategist> SeatAgent for Directed<S> {
     }
 }
 
-/// Publishes what is new and has the reader consume it.
-fn learn(turn: &mut SeatTurn<'_>, notes: &mut Notes) {
-    let now = turn.view().turn();
-    let mut round = || {
-        let facts = notes.watch.observe(&turn.view());
-        let forecasts = notes.beliefs.forecasts.len();
-        let guards: Vec<u32> = guarded(&notes.beliefs);
-        let wake = notes.log.publish(now, facts).unwrap_or(Wake {
-            seat: turn.view().seat() as u8,
-            version: notes.log.head(),
-        });
-        let done = notes.beliefs.wake(&notes.log, wake, now);
-        report_wake(turn, notes, &done, forecasts, &guards);
-        done.gap.is_some()
-    };
-    if round() {
-        notes.watch.restart();
-        let facts = notes.watch.observe(&turn.view());
-        if let Some(wake) = notes.log.publish(now, facts) {
-            notes.beliefs.wake(&notes.log, wake, now);
-        }
-    }
-}
-
 fn guarded(beliefs: &Beliefs) -> Vec<u32> {
     beliefs
         .episodes
@@ -322,7 +323,7 @@ fn report_wake(
     turn: &mut SeatTurn<'_>,
     notes: &Notes,
     done: &Consumed,
-    forecasts: usize,
+    kept: usize,
     guards: &[u32],
 ) {
     if done.versions > 0 || done.unfinished > 0 {
@@ -357,7 +358,6 @@ fn report_wake(
             ),
         );
     }
-    let kept = forecasts.saturating_sub(done.resolved.len());
     for f in notes.beliefs.forecasts.iter().skip(kept) {
         turn.trace(
             "border_forecast",
@@ -386,6 +386,40 @@ fn report_wake(
 }
 
 impl<S: Strategist> Directed<S> {
+    /// Publishes what is new and has the reader consume it.
+    fn learn(&self, turn: &mut SeatTurn<'_>, notes: &mut Notes) {
+        if self.read(turn, notes) {
+            notes.watch.restart();
+            self.read(turn, notes);
+        }
+    }
+
+    /// One round of it; true when the reader found a gap.
+    fn read(&self, turn: &mut SeatTurn<'_>, notes: &mut Notes) -> bool {
+        let now = turn.view().turn();
+        let facts = notes.watch.observe(&turn.view());
+        let forecasts = notes.beliefs.forecasts.len();
+        let guards: Vec<u32> = guarded(&notes.beliefs);
+        let wake = notes.log.publish(now, facts).unwrap_or(Wake {
+            seat: turn.view().seat() as u8,
+            version: notes.log.head(),
+        });
+        let done = notes.beliefs.wake(&notes.log, wake, now);
+        let kept = forecasts.saturating_sub(done.resolved.len());
+        for at in kept..notes.beliefs.forecasts.len() {
+            let f = notes.beliefs.forecasts[at];
+            let opened = notes.beliefs.episodes.iter().find(|e| e.id == f.episode);
+            if let Some(e) = opened {
+                let chances = self
+                    .0
+                    .chances(&notes.beliefs.record(f.rival), e.units.len());
+                notes.beliefs.forecasts[at].chance = chances[usize::from(f.lead)];
+            }
+        }
+        report_wake(turn, notes, &done, kept, &guards);
+        done.gap.is_some()
+    }
+
     /// Asks about every question new evidence reached, and about those still
     /// waiting for an answer to the same evidence.
     fn deliberate(&self, turn: &mut SeatTurn<'_>, notes: &mut Notes, sonata: &[u8]) {
@@ -471,6 +505,11 @@ impl<S: Strategist> Directed<S> {
         let imagined = (self.0.imagines() && e.units.iter().any(|t| t.sight == Sight::InSight))
             .then(|| imagine::attack_now(&view, e, nearest.map(|n| n.0)))
             .flatten();
+        let effect = self
+            .0
+            .weighs()
+            .then(|| effect::of_a_guard(&view, e, nearest.map(|n| n.0)))
+            .flatten();
         let record = beliefs.record(e.rival);
         let defenders = view
             .units()
@@ -487,15 +526,23 @@ impl<S: Strategist> Directed<S> {
             due: e.due,
             units: e.units.clone(),
             record,
-            chances: record.chances(),
+            chances: self.0.chances(&record, e.units.len()),
+            attitude: attitude(&view, e.rival),
             defenders,
             guarded: e.guarded,
             last_safe,
             options,
             imagined,
+            effect,
         };
         (question, scout)
     }
+}
+
+fn attitude(view: &SeatView<'_>, rival: u8) -> Option<Attitude> {
+    let relations = view.relations();
+    let known = relations.iter().find(|r| r.rival == usize::from(rival))?;
+    Some(known.attitude)
 }
 
 /// A spare soldier who can stand beside the last known place of a unit we
@@ -533,7 +580,7 @@ fn report_question(turn: &mut SeatTurn<'_>, q: &Question) {
         )
     });
     let detail = format!(
-        "episode={} rival={} city={} opened={} due={} version={} now={} insight={} unseen={} away={} p2={} p5={} p20={} safe={} options={} imagined={imagined}",
+        "episode={} rival={} city={} opened={} due={} version={} now={} insight={} unseen={} away={} p2={} p5={} p20={} safe={} options={} imagined={imagined} attitude={}",
         q.episode,
         q.rival,
         q.city.get(),
@@ -549,8 +596,19 @@ fn report_question(turn: &mut SeatTurn<'_>, q: &Question) {
         q.chances[2],
         q.last_safe.map_or("-".into(), |t| t.to_string()),
         options.join(","),
+        q.attitude
+            .map_or("-".into(), |a| format!("{a:?}").to_lowercase()),
     );
     turn.trace("border_question", &detail);
+    if let Some(e) = q.effect {
+        turn.trace(
+            "border_effect",
+            &format!(
+                "episode={} follow={:.3} guard={:.3} low={:.3} high={:.3} worth={:.0} spare={}",
+                q.episode, e.follow, e.guard, e.low, e.high, e.worth, e.spare
+            ),
+        );
+    }
     if let Some(i) = q.imagined {
         turn.trace(
             "border_imagined",

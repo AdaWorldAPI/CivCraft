@@ -21,6 +21,7 @@ KEYS = {
     "border_order": "guard scout",
     "border_release": "episode reason",
     "border_imagined": "turns games",
+    "border_effect": "episode follow guard low high worth spare",
     "border_refused": "episode why",
 }
 NUMBERS = {
@@ -41,6 +42,10 @@ def parse(kind, detail):
             raise ValueError(f"bad or repeated token {word!r}")
         fields[key] = value
     expected = set(KEYS[kind].split())
+    if kind == "border_question":
+        # Reports before the counterfactual player lack it.
+        fields.setdefault("attitude", "-")
+        expected.add("attitude")
     if set(fields) != expected:
         raise ValueError(f"missing keys {sorted(expected - set(fields))}, "
                          f"unexpected keys {sorted(set(fields) - expected)}")
@@ -149,6 +154,9 @@ def human(kind, f):
         return f"order     guard {f['guard']}, scout {f['scout']}"
     if kind == "border_release":
         return f"release   e{f['episode']}: {f['reason']}"
+    if kind == "border_effect":
+        return (f"effect    e{f['episode']}: city holds {f['follow']}, with a guard {f['guard']} "
+                f"(adds {f['low']} to {f['high']}); worth {f['worth']}, spare soldier {f['spare']}")
     if kind == "border_refused":
         return f"refused   e{f['episode']}: {f['why']}"
     return f"imagined  {f['turns']} turns, {f['games']} games"

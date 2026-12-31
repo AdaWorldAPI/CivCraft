@@ -18,6 +18,9 @@ impl Strategist for Horizon {
     fn decide(&self, q: &Question) -> Answer {
         let chance = q.chances[TACTICAL];
         let choose = |stance, reason| Answer::new(Reply::Choose(stance), reason);
+        if q.all_away() {
+            return choose(Stance::Follow, "seen_elsewhere");
+        }
         // Without an imagined answer, take the attack to be dangerous.
         let falls = q.imagined.is_none_or(|i| !i.follow_holds);
         if !q.guarded && chance >= GUARD_AT && falls {

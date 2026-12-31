@@ -2,8 +2,9 @@
 //! it needs to ask well. Sonata's tactics carry the orders out: an order can
 //! raise a garrison and lend one spare soldier, never skip a legal check.
 
+use super::constants::{K_CAPITAL, K_SIZE};
 use super::{Memory, campaigns, geometry::Grid, memory::Role};
-use civcraft_sim::agent_api::{SeatView, UnitId, UnitKind};
+use civcraft_sim::agent_api::{Building, CityId, SeatView, UnitId, UnitKind};
 use serde::{Deserialize, Serialize};
 
 type Tile = (i32, i32);
@@ -19,6 +20,15 @@ pub struct Orders {
 
 pub(crate) fn distance(view: &SeatView<'_>, a: Tile, b: Tile) -> i32 {
     Grid::new(view).distance(a, b)
+}
+
+/// What a city is worth, in shields, on the scale Sonata values targets by.
+pub(crate) fn worth(view: &SeatView<'_>, city: CityId) -> f64 {
+    let Some(details) = view.city_details(city) else {
+        return 0.;
+    };
+    let capital = details.buildings.contains(&Building::PALACE);
+    K_SIZE * f64::from(details.size) + if capital { K_CAPITAL } else { 0. }
 }
 
 /// The step from `from` towards the adjacent `to`.

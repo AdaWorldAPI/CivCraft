@@ -37,4 +37,9 @@ pub const AGENTS: AgentRegistry = AgentRegistry::new(&[
         name: "sonata-horizon",
         agent: &border::Directed(border::Horizon),
     },
+    AgentEntry {
+        id: AgentId(8),
+        name: "sonata-weigh",
+        agent: &border::Directed(border::Weigh),
+    },
 ]);

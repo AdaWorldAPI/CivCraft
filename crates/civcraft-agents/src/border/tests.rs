@@ -36,11 +36,13 @@ fn question() -> Question {
         units: vec![track(1, Sight::InSight)],
         record,
         chances: record.chances(),
+        attitude: None,
         defenders: 1,
         guarded: false,
         last_safe: None,
         options: vec![Stance::Follow, Stance::Guard],
         imagined: None,
+        effect: None,
     }
 }
 
@@ -254,4 +256,51 @@ fn a_prompt_never_says_that_an_unseen_unit_left() {
     for word in ["left", "gone", "went", "home", "away"] {
         assert!(!text.contains(word), "{word}: {text}");
     }
+}
+
+#[test]
+fn a_departure_we_saw_never_brings_the_guard_back() {
+    let mut q = question();
+    q.units = vec![track(1, Sight::Away), track(2, Sight::Away)];
+    for answer in [Horizon.decide(&q), Weigh.decide(&q)] {
+        assert_eq!(answer.reply, Reply::Choose(Stance::Follow));
+        assert_eq!(answer.reason, "seen_elsewhere");
+    }
+    // One of them still missing is another matter.
+    q.units[1].sight = Sight::Unseen;
+    assert_eq!(Horizon.decide(&q).reply, Reply::Choose(Stance::Guard));
+}
+
+#[test]
+fn weigh_asks_what_a_guard_changes_and_looks_when_it_cannot_tell() {
+    let effect = |follow, guard, spare| {
+        Some(Effect {
+            follow,
+            guard,
+            low: 0.,
+            high: guard - follow,
+            worth: 100.,
+            spare,
+        })
+    };
+    let ask = |units: u32, effect| {
+        let mut q = question();
+        q.units = (1..=units).map(|u| track(u, Sight::InSight)).collect();
+        q.effect = effect;
+        let answer = Weigh.decide(&q);
+        (answer.reply, answer.reason)
+    };
+    let (guard, follow) = (Reply::Choose(Stance::Guard), Reply::Choose(Stance::Follow));
+    assert_eq!(ask(3, effect(0.2, 0.8, true)), (guard, "worth_its_cost"));
+    // The same danger, where a guard cannot help or has to be trained first.
+    let useless = (follow, "guard_changes_nothing");
+    assert_eq!(ask(3, effect(0.2, 0.2, true)), useless);
+    let dear = (follow, "not_worth_its_cost");
+    assert_eq!(ask(3, effect(0.2, 0.8, false)), dear);
+    // Fewer soldiers, less likely war.
+    assert_eq!(ask(1, effect(0.2, 0.3, true)), dear);
+    assert_eq!(ask(3, None), (follow, "effect_unknown_no_scout"));
+    let mut q = question();
+    q.options.push(Stance::Scout);
+    assert_eq!(Weigh.decide(&q).reply, Reply::Choose(Stance::Scout));
 }

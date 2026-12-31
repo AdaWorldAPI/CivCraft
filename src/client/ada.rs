@@ -14,7 +14,7 @@
 //!
 //! # What the link holds
 //!
-//! `#civcraft=` and these bytes in base64url:
+//! `#game=` and these bytes in base64url:
 //!
 //! | bytes | |
 //! | --- | --- |
@@ -140,7 +140,7 @@ impl Ada {
         // first value that looks like one, so ours comes last.
         let join = if page.contains('#') { '&' } else { '#' };
         let context = base64url(&context(nation, turn, &self.facts));
-        Some(format!("{page}{join}civcraft={context}"))
+        Some(format!("{page}{join}game={context}"))
     }
 }
 
@@ -409,7 +409,7 @@ mod tests {
         let mut ada = ada();
         ada.hears(vec![lost(40)], 40);
         let link = ada.link("Rome", 41).unwrap();
-        let context = link.strip_prefix(&format!("{PAGE}#civcraft=")).unwrap();
+        let context = link.strip_prefix(&format!("{PAGE}#game=")).unwrap();
         let mut told = vec![1, 0x01, 0x1B, 41, 0, 3];
         for name in ["Rome", "Carthage", "Ostia"] {
             told.push(name.len() as u8);
@@ -419,7 +419,7 @@ mod tests {
         assert_eq!(decoded(context), told);
         ada.page = page("https://ada.example.org/#key=mine");
         let link = ada.link("Rome", 41).unwrap();
-        assert!(link.starts_with("https://ada.example.org/#key=mine&civcraft=AQEb"));
+        assert!(link.starts_with("https://ada.example.org/#key=mine&game=AQEb"));
         // All three lengths of the last group.
         assert_eq!(
             [&b"a"[..], b"ab", b"abc"].map(base64url),

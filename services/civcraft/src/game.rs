@@ -158,7 +158,7 @@ impl Game {
 
     fn name(&self, seat: usize) -> String {
         let player = self.watch.game().players().get(seat);
-        player.map_or_else(|| format!("nation {seat}"), |p| format!("the {}", p.name))
+        player.map_or_else(|| format!("nation {seat}"), |p| p.name.clone())
     }
 }
 
@@ -271,8 +271,8 @@ mod tests {
         };
         assert_eq!(why(&untried), "Why is not known.");
         assert_eq!(
-            what(&untried, Some("the Greeks")),
-            "Rome was taken by the Greeks in a war."
+            what(&untried, Some("Carthage")),
+            "Rome was taken by Carthage in a war."
         );
     }
 

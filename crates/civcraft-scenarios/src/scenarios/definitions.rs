@@ -4,6 +4,7 @@ use super::{Check, Checks, Scenario, ScenarioRun};
 
 mod ai_paradrops;
 mod air_warfare;
+mod border;
 mod campaign_readiness;
 mod city_governor;
 mod combat_matrix;
@@ -184,4 +185,7 @@ pub(super) const SCENARIOS: &[Scenario] = &[
     director_naval::FERRY,
     director_naval::RECALL,
     director_naval::ISOLATED,
+    border::CROSSING,
+    border::QUIET,
+    border::PASSERS_BY,
 ];

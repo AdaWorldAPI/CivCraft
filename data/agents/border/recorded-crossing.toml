@@ -1,0 +1,21 @@
+# Replies replayed by `border::Recorded` for the `border-crossing` scenario.
+# These replies were written by hand to test the path. No model was asked, so
+# they say nothing about how a model plays. A file of real replies says
+# `provenance = "model"` and names the provider, model and settings used.
+provenance = "authored"
+provider = "none"
+model = "none"
+settings = "none"
+prompt_version = 1
+
+[[exchange]]
+prompt = """
+Rival soldiers stand near one of your cities. You are at peace.
+Sighting: 0 turns ago. Units: [in sight] [in sight]
+Units not listed: 0
+Earlier visits followed by war within 5 turns: 0 of 0
+Defenders in the city: 1
+Extra defender already ordered: no
+If they attacked now the city falls as it is and falls with one more defender.
+Answer with one word: follow, guard"""
+reply = "Guard."

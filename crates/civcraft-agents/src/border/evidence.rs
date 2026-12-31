@@ -28,6 +28,7 @@ pub const TACTICAL: usize = 1;
 pub const MAX_STEPS: u8 = 8;
 const MAX_VERSIONS: usize = 16;
 const MAX_FACTS: usize = 24;
+const MAX_LOST: usize = 128;
 const MAX_EPISODES: usize = 12;
 const MAX_FORECASTS: usize = 64;
 
@@ -110,21 +111,21 @@ impl Log {
         self.head
     }
 
-    /// Publishes a version, or nothing when there is nothing to say.
-    pub fn publish(&mut self, turn: u32, mut facts: Vec<Fact>) -> Option<Wake> {
+    /// Publishes the facts of one turn, or nothing when there are none. A
+    /// crowded turn takes several versions, and the wake names the last.
+    pub fn publish(&mut self, turn: u32, facts: Vec<Fact>) -> Option<Wake> {
         if facts.is_empty() {
             return None;
         }
-        facts.truncate(MAX_FACTS);
-        self.head += 1;
-        self.kept.push(Published {
-            version: self.head,
-            turn,
-            facts,
-        });
-        if self.kept.len() > MAX_VERSIONS {
-            self.kept.remove(0);
+        for part in facts.chunks(MAX_FACTS) {
+            self.head += 1;
+            self.kept.push(Published {
+                version: self.head,
+                turn,
+                facts: part.to_vec(),
+            });
         }
+        self.trim(MAX_VERSIONS);
         Some(Wake {
             seat: self.seat,
             version: self.head,
@@ -669,8 +670,9 @@ impl Watch {
             }
             true
         });
-        // Bounded: only units near our cities are ever followed.
-        self.lost.truncate(MAX_FACTS);
+        // Forget the oldest of too many. They stay unseen for the reader.
+        let extra = self.lost.len().saturating_sub(MAX_LOST);
+        self.lost.drain(..extra);
         self.in_sight = now;
         facts
     }

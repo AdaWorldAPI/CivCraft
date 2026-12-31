@@ -315,3 +315,26 @@ fn a_war_declared_in_a_gap_is_never_scored_as_quiet() {
     );
     assert!(beliefs.episodes.is_empty());
 }
+
+/// A crowded turn takes several versions. Nothing seen is dropped.
+#[test]
+fn a_crowded_turn_is_published_whole() {
+    let mut log = Log::new(1);
+    let mut beliefs = Beliefs::new(1);
+    let crowd = 2 * MAX_FACTS as u32 + 1;
+    let first = (0..crowd).map(|unit| seen(unit, 3, (12, 10))).collect();
+    let wake = log.publish(1, first).unwrap();
+    assert_eq!((wake.version, log.head()), (3, 3));
+    beliefs.wake(&log, wake, 1);
+    assert_eq!(beliefs.episodes[0].units.len(), crowd as usize);
+    // The last fact is the departure of a unit we follow.
+    let mut second: Vec<Fact> = (crowd..2 * crowd)
+        .map(|unit| seen(unit, 3, (13, 10)))
+        .collect();
+    second.push(Fact::Away {
+        unit: UnitId::new(0),
+    });
+    let wake = log.publish(2, second).unwrap();
+    beliefs.wake(&log, wake, 2);
+    assert_eq!(beliefs.episodes[0].units[0].sight, Sight::Away);
+}

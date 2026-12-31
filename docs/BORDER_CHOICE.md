@@ -151,6 +151,12 @@ The effect is close to the truth. At the crossing it says 41% without a guard an
 | Weigh | 53 |
 | Weigh, a spare soldier costs nothing | 83 |
 
+A second trial on seeds 1001–1096 gave 83 of 96 with Horizon's guard and 55 of 96
+without. Played on for 180 turns, those 96 pairs still differ by 20.8 ± 4.6 points
+of score in favour of the guard, where the Director averages 214. So the effect of
+one early order lasts. Whole games show nothing because the situation is rare. The
+rival in this scenario stays passive after its attack.
+
 At a 2.7% chance of war Weigh finds the guard not worth 0.25 shields, so it gives
 up what Horizon won. The outcome hangs on a guessed cost.
 

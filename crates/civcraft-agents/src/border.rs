@@ -142,6 +142,12 @@ pub trait Strategist: Sync {
     fn chances(&self, record: &Record, _units: usize) -> [u8; 3] {
         record.chances()
     }
+
+    /// A city of ours that gets one more defender whatever the answers are.
+    /// Experiments use it to give an order that the player did not.
+    fn guards(&self, _view: &SeatView<'_>) -> Option<CityId> {
+        None
+    }
 }
 
 /// Always leaves the choice to the Director: the whole path with no effect.
@@ -296,6 +302,11 @@ impl<S: Strategist> SeatAgent for Directed<S> {
         self.learn(turn, &mut notes);
         self.deliberate(turn, &mut notes, &sonata);
         notes.orders = orders(turn, &mut notes.beliefs);
+        if let Some(city) = self.0.guards(&turn.view()) {
+            let cities = turn.view().cities();
+            let place = cities.iter().find(|c| c.id == city).map(|c| (c.x, c.y));
+            notes.orders.guard = place.or(notes.orders.guard);
+        }
         *turn.memory() = sonata;
         SONATA.play(turn, notes.orders);
         let sonata = std::mem::take(turn.memory());

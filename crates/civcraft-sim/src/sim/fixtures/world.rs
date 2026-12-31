@@ -274,6 +274,12 @@ impl WorldBuilder<'_> {
         self.game.random.legacy = seed;
     }
 
+    /// Other dice from here on, from the campaign's own generator. It holds a
+    /// single word, so seeds that follow each other give similar games: hash them.
+    pub fn random_seed(&mut self, seed: u32) {
+        self.game.random.native = Some(crate::random::GameRng::new(seed));
+    }
+
     pub fn clear_outcome(&mut self) {
         self.game.game_over = None;
         self.game.game_result = None;

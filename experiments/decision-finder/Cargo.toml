@@ -1,0 +1,42 @@
+# Which earlier order could have kept a lost city? Its own workspace, as lance-graph's
+# planner brings dependencies the game does not have.
+#
+# Needs lance-graph and ndarray checked out beside CivCraft.
+[package]
+name = "decision-finder"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+civcraft-agents = { path = "../../crates/civcraft-agents" }
+civcraft-sim = { path = "../../crates/civcraft-sim", features = ["scenarios"] }
+# W0 is what happened, W1..=63 the orders that were not given.
+lance-graph-thought-git = { path = "../../../lance-graph/crates/lance-graph-thought-git" }
+causal-edge = { path = "../../../lance-graph/crates/causal-edge" }
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+# `pearl`: what an executed trial may certify.
+lance-graph-planner = { path = "../../../lance-graph/crates/lance-graph-planner" }
+
+# The type of a player's effective settings, in `SeatAgent`.
+serde_json = "1"
+
+[dev-dependencies]
+civcraft-mapgen = { path = "../../crates/civcraft-mapgen" }
+civcraft-scenarios = { path = "../../crates/civcraft-scenarios", features = ["scenarios"] }
+
+[patch."https://github.com/AdaWorldAPI/ndarray"]
+ndarray = { path = "../../../ndarray" }
+
+[patch."https://github.com/AdaWorldAPI/lance-graph"]
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+
+[workspace]
+
+[profile.dev]
+opt-level = 2
+
+# Same release profile as the CivCraft workspace.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

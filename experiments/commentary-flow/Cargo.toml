@@ -1,0 +1,35 @@
+# A conversation about a lost city: a voice comments, the player answers, the voice answers
+# back. Its own workspace, like the finder whose results it talks about.
+#
+# Needs lance-graph, ndarray, rs-graph-llm, z8run and stockfish-rs checked out beside CivCraft.
+[package]
+name = "commentary-flow"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+decision-finder = { path = "../decision-finder" }
+civcraft-sim = { path = "../../crates/civcraft-sim", features = ["scenarios"] }
+# The two voices, and the check of what they say. Knows no game.
+commentary = { path = "../../../stockfish-rs/crates/commentary" }
+# The conversation: tasks, sessions, waiting for the player.
+graph-flow = { path = "../../../rs-graph-llm/graph-flow" }
+# Its model seam, `Completion`.
+graph-flow-lance = { path = "../../../rs-graph-llm/crates/graph-flow-lance" }
+# The model behind that seam, the fork rs-graph-llm uses.
+rig = { git = "https://github.com/AdaWorldAPI/rig", branch = "main", package = "rig-core" }
+async-trait = "0.1"
+bincode = "1.3"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+[patch."https://github.com/AdaWorldAPI/ndarray"]
+ndarray = { path = "../../../ndarray" }
+
+[patch."https://github.com/AdaWorldAPI/lance-graph"]
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+
+[workspace]
+
+[profile.dev]
+opt-level = 1

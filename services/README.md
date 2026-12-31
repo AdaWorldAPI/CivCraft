@@ -33,5 +33,6 @@ There is no password, so the service has no public address.
 ## Not there yet
 
 - Ada: no line to her, and no persona in the game. See Linear EXO-684.
-- A restart goes on from the save, but the numbers of the moments begin at 1
-  again, and a city lost right after it can only be followed back to there.
+- With a volume at `/data` a restart goes on with the game. The numbers of the
+  moments begin at 1 again, and a city lost right after it can only be followed
+  back to there.

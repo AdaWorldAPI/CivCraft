@@ -1,7 +1,8 @@
 # CivCraft as a service, see services/civcraft. This is what Railway builds.
 #
 #   docker build -t civcraft .
-#   docker run -p 8080:8080 civcraft
+#   docker run -p 8080:8080 civcraft                    # a new game with every start
+#   docker run -p 8080:8080 -v civcraft:/data civcraft  # the game goes on
 #
 # lance-graph and ndarray stand beside this repository, as on a developer's machine. Both are
 # public: a clone inside a build has no credentials, and a token given to one ends up in its log.
@@ -23,6 +24,6 @@ RUN for wait in 5 15 30 0; do cargo fetch && break; [ $wait -gt 0 ] || exit 1; s
 FROM debian:bookworm-slim
 RUN useradd --system --uid 10001 civcraft
 COPY --from=build /usr/local/bin/civcraft-service /usr/local/bin/
-USER civcraft
+COPY services/civcraft/start.sh /etc/civcraft/start.sh
 EXPOSE 8080
-CMD ["civcraft-service"]
+CMD ["sh", "/etc/civcraft/start.sh"]

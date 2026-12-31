@@ -186,11 +186,13 @@ mod tests {
             units,
             record,
             chances: record.chances(),
+            attitude: None,
             defenders: 1,
             guarded: false,
             last_safe: None,
             options: vec![Stance::Follow, Stance::Guard, Stance::Scout],
             imagined: None,
+            effect: None,
         }
     }
 

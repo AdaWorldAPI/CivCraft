@@ -15,11 +15,17 @@ dependencies = [
 name = "border-recipes"
 version = "0.1.0"
 dependencies = [
+ "causal-edge",
  "civcraft-agents",
  "civcraft-headless",
  "civcraft-sim",
  "lance-graph-contract",
 ]
+
+[[package]]
+name = "causal-edge"
+version = "0.2.0"
+source = "git+https://github.com/AdaWorldAPI/lance-graph?rev=2888180ed17748d4db1c81d11841304e10e8b42c#2888180ed17748d4db1c81d11841304e10e8b42c"
 
 [[package]]
 name = "civcraft-agents"

@@ -28,5 +28,17 @@ The arguments are those of `headless_sim`; pick players by name.
 `sonata-recorded` (id 7) replays `data/agents/border/recorded-crossing.toml` in
 `border-crossing`. Those replies were written by hand. No model has been asked.
 
-ada-rs is not wired: its personality module cannot be taken without the full
-crate (lance, DataFusion) today.
+[`RECIPES.md`](RECIPES.md) compares what each recipe is meant to do with what its
+kernel computes. lance-graph's planner has real versions of 4, 7, 8 and 11.
+
+## Certify the evidence
+
+`certify` asks lance-graph what our visits and staged trials earn, and how often
+shuffled data earns the same. The results are in
+[`docs/BORDER_CHOICE.md`](../../docs/BORDER_CHOICE.md).
+
+    python3 units.py --visits REPORT.json ... --first-seed 93001 > units.txt
+    cargo run --release --bin certify -- units.txt
+
+ada-rs is not wired yet. Its personality files compile without the rest of the
+crate, but that boundary is not part of ada-rs.

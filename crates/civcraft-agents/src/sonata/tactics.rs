@@ -189,6 +189,10 @@ fn shelter(actor: &mut Actor<'_, '_>, unit: &OwnUnit) {
 }
 
 fn soldier(actor: &mut Actor<'_, '_>, memory: &mut Memory, unit: &OwnUnit) {
+    // Lent to a policy outside Sonata, which moves it.
+    if memory.orders.scout == Some(unit.id) {
+        return;
+    }
     // Campaign units were run with their force.
     if memory
         .assignment(unit.id)

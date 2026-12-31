@@ -2,6 +2,7 @@
 //! alone. A binary hands [`AGENTS`] to the game it runs.
 #![warn(clippy::wildcard_imports)]
 
+pub mod border;
 mod scripted;
 pub mod sonata;
 
@@ -25,5 +26,15 @@ pub const AGENTS: AgentRegistry = AgentRegistry::new(&[
         id: AgentId(3),
         name: "sonata-director",
         agent: &sonata::Sonata::<true>,
+    },
+    AgentEntry {
+        id: AgentId(4),
+        name: "sonata-passthrough",
+        agent: &border::Directed(border::PassThrough),
+    },
+    AgentEntry {
+        id: AgentId(5),
+        name: "sonata-horizon",
+        agent: &border::Directed(border::Horizon),
     },
 ]);

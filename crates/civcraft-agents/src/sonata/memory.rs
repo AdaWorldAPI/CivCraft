@@ -629,6 +629,9 @@ pub(crate) struct Memory {
     /// A currently reachable wartime city lacks timely defenders. Rebuilt
     /// alongside the home guard every turn, never serialized.
     pub(crate) relief_due: bool,
+    /// What a policy outside Sonata asked for this turn. That policy saves
+    /// it; it is never serialized here.
+    pub(crate) orders: super::Orders,
     pub(super) profile: Profile,
     pub(super) director: super::director::Director,
     pub(super) maritime: super::naval::Maritime,

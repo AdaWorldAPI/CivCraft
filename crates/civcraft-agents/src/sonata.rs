@@ -47,6 +47,7 @@ mod relief;
 mod research;
 mod resources;
 mod rivals;
+pub(crate) mod seam;
 mod sites;
 mod strategy;
 mod tactics;
@@ -63,6 +64,7 @@ use civcraft_sim::agent_api::{
 };
 use memory::Memory;
 use plans::Survey;
+pub use seam::Orders;
 use std::collections::BTreeSet;
 
 pub(crate) struct Sonata<const DIRECTED: bool>;
@@ -110,6 +112,17 @@ impl<const DIRECTED: bool> SeatAgent for Sonata<DIRECTED> {
     }
 
     fn take_turn(&self, turn: &mut SeatTurn<'_>) {
+        self.play(turn, Orders::default());
+    }
+
+    fn answer(&self, view: &SeatView<'_>, memory: &mut AgentMemory, prompt: &Prompt) -> Command {
+        self.respond(view, memory, prompt, Orders::default())
+    }
+}
+
+impl<const DIRECTED: bool> Sonata<DIRECTED> {
+    /// A turn under `orders` from outside; the default orders change nothing.
+    pub(crate) fn play(&self, turn: &mut SeatTurn<'_>, orders: Orders) {
         let (living, now) = {
             let view = turn.view();
             let living: BTreeSet<UnitId> = view.units().iter().map(|unit| unit.id).collect();
@@ -117,6 +130,7 @@ impl<const DIRECTED: bool> SeatAgent for Sonata<DIRECTED> {
         };
         let (mut memory, dropped) = Memory::load(turn.memory(), now, &living);
         memory.director.enabled = DIRECTED;
+        memory.orders = orders;
         // Wave 13: our cities' age, size and citizens paid (E9).
         plans::note_cities(&turn.view(), &mut memory);
         let mut actor = Actor {
@@ -252,9 +266,17 @@ impl<const DIRECTED: bool> SeatAgent for Sonata<DIRECTED> {
         finish(actor, memory);
     }
 
-    fn answer(&self, view: &SeatView<'_>, memory: &mut AgentMemory, prompt: &Prompt) -> Command {
+    /// An answer off the turn, under the orders of the last one.
+    pub(crate) fn respond(
+        &self,
+        view: &SeatView<'_>,
+        memory: &mut AgentMemory,
+        prompt: &Prompt,
+        orders: Orders,
+    ) -> Command {
         let mut notes = Memory::read(memory);
         notes.director.enabled = DIRECTED;
+        notes.orders = orders;
         if DIRECTED {
             notes.victory = notes.director.foreign.plan();
         }

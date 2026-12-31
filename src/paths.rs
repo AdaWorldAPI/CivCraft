@@ -2,6 +2,8 @@
 
 #[cfg(feature = "desktop")]
 pub(crate) const PREFERENCES_PATH: &str = "civcraft-preferences.json";
+#[cfg(feature = "desktop")]
+pub(crate) const ADA_PATH: &str = "civcraft-ada.txt";
 pub(crate) const LAST_WORLD_PATH: &str = "civcraft-last-world.json";
 
 #[cfg(feature = "desktop")]

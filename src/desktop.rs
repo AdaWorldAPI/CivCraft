@@ -244,6 +244,9 @@ pub async fn run_desktop() {
         }
     };
     game.shell.preferences = preferences;
+    if !automated {
+        game.shell.ada = client::Ada::from_file(Path::new(crate::paths::ADA_PATH));
+    }
     println!(
         "World seed: {} · map size: {} ({}×{}) · generator: {} · wrap: {} · renderer: Civ III · tileset: {}",
         game.world_seed(),

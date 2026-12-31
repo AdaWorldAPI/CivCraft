@@ -27,6 +27,8 @@
 
 mod actions;
 pub(crate) use actions::UiAction;
+mod ada;
+pub(crate) use ada::Ada;
 mod autosave;
 pub(crate) mod performance;
 mod turn_playback;

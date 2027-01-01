@@ -319,6 +319,8 @@ function paint() {
   requestAnimationFrame(draw);
 }
 addEventListener("resize", paint);
+// The unit has a card of its own on a wide screen and a section of the panel on a narrow one.
+matchMedia("(max-width: 900px)").addEventListener("change", () => { if ($("side").contains(document.activeElement)) document.activeElement.blur(); show(); });
 
 // ---- playing ----
 const unit = () => S && S.units && S.units.find(u => u.id === picked);

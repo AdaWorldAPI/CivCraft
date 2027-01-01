@@ -391,6 +391,12 @@ impl<'a> SeatView<'a> {
         self.sim.has_tech(self.seat, tech)
     }
 
+    /// All the seat knows, as a set for the questions in [`crate::rules::tree`].
+    pub fn known_advances(&self) -> crate::rules::tree::Advances {
+        let known = self.sim.players[self.seat].known.iter();
+        known.copied().collect()
+    }
+
     /// What the seat is working towards, by its own `Command::Research`.
     pub fn research_goal(&self) -> Option<Tech> {
         let goal = self.sim.players[self.seat].research_goal;

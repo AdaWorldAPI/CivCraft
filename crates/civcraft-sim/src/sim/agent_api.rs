@@ -53,6 +53,8 @@ pub use view::{
 
 pub use crate::rules::native::{CivTrait, TRAIT_ADVANTAGES};
 pub use crate::rules::{Building, Requirement as BuildingRequirement, Tech};
+/// What everything does and what leads to what, as values and sets to reason over.
+pub use crate::rules::{effects, facts, tree};
 pub use crate::sim::{
     AgentId, Base, CaptureResponse, CityId, Command, Concessions, Contamination, DealEndReason,
     DiplomaticNews, EspionageMission, EspionageRisk, Government, MAX_DIPLOMATIC_NEWS,

@@ -37,8 +37,8 @@ fn parsed_argument(args: &[String], flag: &str) -> Result<Option<String>, String
 
 /// Starts the game chosen in the menus, and keeps what Play Last World starts
 /// again.
-fn new_campaign(chosen: &client::NewGame, computers: Computers) -> Game {
-    if let Err(error) = chosen.save(Path::new(crate::paths::LAST_WORLD_PATH)) {
+fn new_campaign(chosen: &client::NewGame, computers: Computers, player: &client::Player) -> Game {
+    if let Err(error) = chosen.save(&player.path(crate::paths::LAST_WORLD_PATH)) {
         eprintln!("Could not remember this world. {error}");
     }
     let rules = chosen.rules;
@@ -195,11 +195,15 @@ pub async fn run_desktop() {
         world.generator = generator;
     }
     // Review runs neither read nor write what the player has set.
-    let preferences_path = Path::new(crate::paths::PREFERENCES_PATH);
+    let mut player = if automated {
+        client::Player::default()
+    } else {
+        client::Player::last(Path::new(""))
+    };
     let mut preferences = if automated {
         client::Preferences::default()
     } else {
-        client::Preferences::load(preferences_path)
+        client::Preferences::load(&player.path(crate::paths::PREFERENCES_PATH))
     };
     if args.iter().any(|arg| arg == "--autosave") {
         preferences.autosave = autosave && !automated;
@@ -223,6 +227,7 @@ pub async fn run_desktop() {
             &asset_context,
             mapgen::random_seed(),
             &mut preferences,
+            &mut player,
             &mut music,
             &mut effects,
         )
@@ -239,14 +244,15 @@ pub async fn run_desktop() {
             }
             client::TitleChoice::New(chosen) => {
                 world = chosen.world;
-                new_campaign(&chosen, computers)
+                new_campaign(&chosen, computers, &player)
             }
         }
     };
     game.shell.preferences = preferences;
     if !automated {
-        game.shell.ada = client::Ada::from_file(Path::new(crate::paths::ADA_PATH));
+        game.shell.ada = client::Ada::of(&player);
     }
+    game.shell.player = player;
     println!(
         "World seed: {} · map size: {} ({}×{}) · generator: {} · wrap: {} · renderer: Civ III · tileset: {}",
         game.world_seed(),
@@ -350,6 +356,10 @@ pub async fn run_desktop() {
             game.handle_keyboard();
             game.handle_mouse(&buttons);
         }
+        // A game can end between two turns.
+        if game.shell.app_request.is_some() && game.sim.is_over() {
+            game.remember_game();
+        }
         match game.shell.app_request.take() {
             Some(client::AppRequest::Quit) => return,
             Some(client::AppRequest::NewGame) => {
@@ -366,7 +376,7 @@ pub async fn run_desktop() {
                 .await
                 {
                     Ok(Some(chosen)) => {
-                        game.replace_campaign(new_campaign(&chosen, computers));
+                        game.replace_campaign(new_campaign(&chosen, computers, &game.shell.player));
                         buttons.clear();
                     }
                     // Backing out of the setup screens keeps this game.
@@ -386,6 +396,7 @@ pub async fn run_desktop() {
                     &asset_context,
                     seed,
                     &mut game.shell.preferences,
+                    &mut game.shell.player,
                     &mut music,
                     &mut effects,
                 )
@@ -396,12 +407,15 @@ pub async fn run_desktop() {
                         game.replace_campaign(Game::from_client_simulation(*simulation));
                     }
                     Ok(client::TitleChoice::New(chosen)) => {
-                        game.replace_campaign(new_campaign(&chosen, computers));
+                        game.replace_campaign(new_campaign(&chosen, computers, &game.shell.player));
                     }
                     Err(error) => {
                         game.notify_important(format!("Could not open the main menu. {error}"));
                     }
                 }
+                // Somebody else may be playing now.
+                game.shell.ada = client::Ada::of(&game.shell.player);
+                saved_preferences = game.shell.preferences;
                 buttons.clear();
             }
             // Handled by the game itself.
@@ -423,7 +437,9 @@ pub async fn run_desktop() {
             // Written once the screen is closed, so X leaves the file alone.
             if !game.menu_open() && game.shell.preferences != saved_preferences {
                 saved_preferences = game.shell.preferences;
-                if let Err(error) = saved_preferences.save(preferences_path) {
+                if let Err(error) =
+                    saved_preferences.save(&game.shell.player.path(crate::paths::PREFERENCES_PATH))
+                {
                     game.notify_important(format!("Could not save preferences. {error}"));
                 }
             }

@@ -6,7 +6,7 @@
 //! wants her to remember them asks her for it on her page, never here, and the game does not
 //! know of it. The link holds no name of a person.
 //!
-//! She only comes if the file `civcraft-ada.txt` beside the preferences holds the address of
+//! She only comes if the file `civcraft-ada.txt` beside the player's preferences holds the address of
 //! her page: `https://ada.example.org/`, or with a player's own key `…/#key=…`, and then it is
 //! their Ada who opens. Nothing leaves the game before the link is clicked.
 //! What the click hands over stands in the part of the address after `#`, which a browser
@@ -34,9 +34,10 @@ use std::path::Path;
 use super::city_notices::CityState;
 use super::hud::draw_hud_card;
 use super::{
-    Color, GOLD, Game, HUD_MARGIN, HUMAN, Overlay, Pact, Rect, UiAction, WHITE, draw_line,
+    Color, GOLD, Game, HUD_MARGIN, HUMAN, Overlay, Pact, Player, Rect, UiAction, WHITE, draw_line,
     draw_text, fit_text, measure_cached, screen_width,
 };
+use crate::paths::ADA_PATH;
 use crate::sim::CityId;
 
 /// CivCraft's class in OGAR.
@@ -91,11 +92,19 @@ pub(crate) struct Ada {
 }
 
 impl Ada {
-    /// With the address in `path`, if there is one.
-    pub(crate) fn from_file(path: &Path) -> Self {
-        let text = std::fs::read_to_string(path).unwrap_or_default();
+    /// With the address that `player` has, or else the one for everybody here. One with a key
+    /// opens somebody's own Ada, so it is never anybody else's.
+    pub(crate) fn of(player: &Player) -> Self {
+        let read = |path: &Path| {
+            let text = std::fs::read_to_string(path).ok()?;
+            text.lines().find_map(page)
+        };
+        let everybody = || {
+            let nobody = player.without_profile().path(ADA_PATH);
+            read(&nobody).filter(|page| !page.contains('#'))
+        };
         Self {
-            page: text.lines().find_map(page),
+            page: read(&player.path(ADA_PATH)).or_else(everybody),
             ..Self::default()
         }
     }
@@ -464,10 +473,33 @@ mod tests {
 
     #[test]
     fn without_a_page_she_does_not_exist() {
-        let mut ada = Ada::from_file(Path::new("/nowhere/civcraft-ada.txt"));
+        let mut ada = Ada::of(&Player::last(Path::new("/nowhere")));
         ada.hears(vec![lost(10)], 10);
         assert!(ada.says.is_none() && ada.facts.is_empty());
         assert_eq!(ada.link("Rome", 10), None);
+    }
+
+    #[test]
+    fn nobody_gets_the_ada_of_somebody_else() {
+        let root = std::env::temp_dir().join(format!("civcraft-ada-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let of = |name: &str| {
+            std::fs::write(root.join("players/last.txt"), name).unwrap();
+            Ada::of(&Player::last(&root)).page
+        };
+        for name in ["Livia", "Marc"] {
+            std::fs::create_dir_all(root.join("players").join(name)).unwrap();
+        }
+        let open = "https://ada.example.org/";
+        let (hers, first) = (format!("{open}#key=livia"), format!("{open}#key=first"));
+        std::fs::write(root.join("players/Livia").join(ADA_PATH), &hers).unwrap();
+        std::fs::write(root.join(ADA_PATH), &first).unwrap();
+        assert_eq!(of("Livia"), Some(hers.clone()));
+        assert_eq!(of("Marc"), None, "a key is for one person");
+        assert_eq!(of(""), Some(first));
+        std::fs::write(root.join(ADA_PATH), open).unwrap();
+        assert_eq!(of("Marc").as_deref(), Some(open));
+        assert_eq!(of("Livia"), Some(hers));
     }
 
     #[test]

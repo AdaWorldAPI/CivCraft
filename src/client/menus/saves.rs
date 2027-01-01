@@ -17,7 +17,7 @@ pub(in crate::client) const SAVE_DIR: &str = "saves";
 const NAMED: &str = "save";
 const AUTOMATIC: &str = "autosave";
 const AUTOSAVES_KEPT: usize = 5;
-const NAME_LIMIT: usize = 60;
+pub(super) const NAME_LIMIT: usize = 60;
 const ROWS: usize = 10;
 
 pub(in crate::client) struct Entry {
@@ -50,8 +50,8 @@ pub(in crate::client) fn list(dir: &Path) -> Vec<Entry> {
     entries
 }
 
-pub(crate) fn has_saves() -> bool {
-    let Ok(files) = std::fs::read_dir(Path::new(SAVE_DIR)) else {
+pub(crate) fn has_saves(dir: &Path) -> bool {
+    let Ok(files) = std::fs::read_dir(dir) else {
         return false;
     };
     files.flatten().any(|file| {
@@ -63,9 +63,9 @@ pub(crate) fn has_saves() -> bool {
     })
 }
 
-/// Where the autosave of the turn in `year` goes.
-pub(crate) fn autosave_path(year: &str) -> PathBuf {
-    Path::new(SAVE_DIR).join(format!("Autosave {year}.{AUTOMATIC}"))
+/// Where in `dir` the autosave of the turn in `year` goes.
+pub(crate) fn autosave_path(dir: &Path, year: &str) -> PathBuf {
+    dir.join(format!("Autosave {year}.{AUTOMATIC}"))
 }
 
 /// Removes all but the newest autosaves; named saves are never touched.
@@ -80,7 +80,7 @@ pub(crate) fn prune_autosaves(dir: &Path) {
 }
 
 /// A typed name as a file name: nothing that could lead out of the folder.
-fn clean(name: &str) -> String {
+pub(super) fn clean(name: &str) -> String {
     name.chars()
         .filter(|&key| !key.is_control() && !"/\\:*?\"<>|".contains(key))
         .collect::<String>()

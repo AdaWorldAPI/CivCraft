@@ -89,6 +89,7 @@ mod game_state;
 mod menus;
 pub(in crate::client) use menus::main_menu;
 pub(in crate::client) use menus::new_game;
+pub(in crate::client) use menus::players;
 pub(in crate::client) use menus::preferences_screen;
 pub(in crate::client) use menus::saves;
 pub(in crate::client) use menus::title_screen;
@@ -131,6 +132,7 @@ mod view_text;
 use modes::{Overlay, TargetingMode};
 pub(crate) use new_game::{NewGame, choose_new_game};
 mod popups;
+pub(crate) use players::Player;
 pub(crate) use preferences_screen::Preferences;
 use preferences_screen::Toggle;
 #[cfg(any(test, feature = "ui-review"))]
@@ -519,7 +521,10 @@ impl Game {
 
     /// Where this turn's autosave goes.
     pub(crate) fn autosave_path(&self) -> std::path::PathBuf {
-        saves::autosave_path(&self.sim.save_summary().date)
+        saves::autosave_path(
+            &self.shell.player.path(saves::SAVE_DIR),
+            &self.sim.save_summary().date,
+        )
     }
 
     pub(crate) fn menu_open(&self) -> bool {

@@ -256,17 +256,18 @@ without it, and 0.02 is error:
   help: a battle removes one defender, and the next one meets the next attacker.
 
 The forecast now counts both. It also lets whoever wins strike again on the next turn,
-keeps wounds, and heals the city's defenders by one a turn. None of its numbers is
+keeps wounds, and heals the city's defenders as the game does: two points a turn, or all
+of them with Barracks. None of its numbers is
 fitted to the results. Gain of the guard, promised and real, and the mean error:
 
 | Positions | Before | Now | Real | Error before | Error now |
 | --- | --- | --- | --- | --- | --- |
-| Twelve with one defender | 0.40 | 0.13 | 0.22 | 0.19 | 0.09 |
+| Twelve with one defender | 0.40 | 0.14 | 0.22 | 0.19 | 0.09 |
 | Twelve with two | 0.20 | 0.00 | 0.00 | 0.20 | 0.00 |
-| Six unused, a city of size 1 that cannot hurry | 0.44 | 0.35 | 0.41 | 0.06 | 0.05 |
-| Six unused, a Warrior as defender | not measured | 0.21 | 0.31 | not measured | 0.16 |
+| Six unused, a city of size 1 that cannot hurry | 0.44 | 0.37 | 0.41 | 0.06 | 0.04 |
+| Six unused, a Warrior as defender | not measured | 0.23 | 0.31 | not measured | 0.16 |
 
-It now ranks the first twelve (correlation 0.77, before 0.19), but promises too little.
+It now ranks the first twelve (correlation 0.75, before 0.19), but promises too little.
 Two cases stay poor. Horsemen: it sees no use in the order, which is worth 0.06 to 0.28,
 because what Sonata wants falls again when they go out of sight. And a Warrior: the
 city replaces it by itself before the attack, which the forecast does not foresee. The

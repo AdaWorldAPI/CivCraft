@@ -65,6 +65,8 @@ pub(crate) struct Garrison {
     /// What the city trains first and then, and how many it can hurry.
     pub trains: [UnitKind; 2],
     pub hurried: usize,
+    /// Hit points that its defenders recover in a turn without moving.
+    pub heals: i32,
 }
 
 pub(crate) fn garrison(
@@ -82,14 +84,20 @@ pub(crate) fn garrison(
         memory.orders.guard = guard;
         defense::assess(view, &memory, &cities)[at].need
     });
+    let trains = match town.production {
+        Production::Unit(kind) if defense::city_defender(kind) => [kind, best],
+        _ => [best; 2],
+    };
+    let barracks = view
+        .city_details(city)
+        .is_some_and(|details| details.buildings.contains(&Building::BARRACKS));
     Some(Garrison {
         wants,
         weight: 1. + THREAT_AGGRESSION * defense::aggression(view, &memory.rivals, rival),
-        trains: match town.production {
-            Production::Unit(kind) if defense::city_defender(kind) => [kind, best],
-            _ => [best; 2],
-        },
-        hurried: defense::hurried(view, town, best),
+        trains,
+        hurried: defense::hurried(view, town, &trains),
+        // As `unit_recovery.rs` has it: all of them in a city with Barracks.
+        heals: if barracks { i32::MAX } else { 2 },
     })
 }
 

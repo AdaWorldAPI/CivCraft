@@ -208,6 +208,8 @@ pub(crate) const UNIT_CARRY_TURNS: i32 = 20;
 pub(crate) const RUSH_MAX_GAP: usize = 2;
 /// Gold for each shield that is missing (`LABOR_RULES.shield_cost_in_gold`).
 pub(crate) const HURRY_GOLD_PER_SHIELD: i32 = 4;
+/// Shields that one citizen is worth (`LABOR_RULES.citizen_value_in_shields`).
+pub(crate) const HURRY_SHIELDS_PER_CITIZEN: u32 = 20;
 /// E7: under a government that hurries with citizens, only a city at least
 /// this big is hurried against a war threat.
 pub(crate) const POP_RUSH_MIN_SIZE: i32 = 3;

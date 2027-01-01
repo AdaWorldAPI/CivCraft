@@ -47,6 +47,8 @@ read the log can play it.
 - Trade, treaties other than peace, the worklist, ships with passengers, bombardment,
   aircraft and the United Nations.
 - Automatic workers.
+- Another difficulty than Regent. The game treats everybody at the table as it treats a
+  computer, and only on Regent do people and computers pay the same.
 - News about what happened to others, and seeing the computers move.
 - Pictures of cities, units and resources. The desktop takes them from Civilization III.
 - Ada. See Linear EXO-684.

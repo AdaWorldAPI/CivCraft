@@ -122,7 +122,7 @@ const Land = (() => {
     const groundOf = t => OPEN[t.kind] ?? SOIL[t.soil];
     // Civ III leaves some links out, so that ranges and fields do not become solid blocks.
     const linked = (a, b, rising) => { const x = (a.px + b.px) >> 1, y = (a.y + b.y) >> 1, m = (v, n) => v % n !== 0; return rising ? m(3 * x - y, 7) && m(x + 2 * y, 5) && m(7 * x + y, 11) : m(3 * x - y, 5) && m(x - 2 * y, 5); };
-    const ground = [], rivers = [], raised = [], fields = [], roads = [], dark = [], hidden = new Map(), corners = new Map(), known = [];
+    const ground = [], mouths = [], rivers = [], raised = [], fields = [], roads = [], dark = [], hidden = new Map(), corners = new Map(), known = [];
     for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) { const t = at(2 * x + (y & 1), y); if (t) known.push(t); }
     const round = S.wrap ? 2 * S.w : 0, turn = px => round ? ((px % round) + round) % round : px;
     for (const t of known) {
@@ -137,14 +137,14 @@ const Land = (() => {
       const index = junction(four.map(t => t ? t.edges : 0));
       if (!index) continue;
       const flood = junction(four.map(t => t && t.kind === T.flood ? t.edges : 0));
-      if (flood) rivers.push({ px: jx, y: jy, sheet: "floodplains", cell: flood });
+      if (flood) mouths.push({ px: jx, y: jy, sheet: "floodplains", cell: flood });
       // Where it meets the sea it has a mouth, and no second arm along the shore.
       let shore = 0, inland = 0;
       for (const [arm, a, b] of [[1, 0, 3], [2, 0, 1], [4, 2, 3], [8, 2, 1]]) if (index & arm && four[a] && four[b]) { const wa = water(four[a].kind), wb = water(four[b].kind); if (!wa && !wb) inland |= arm; else if (wa !== wb) shore |= arm; }
       const mouth = shore && !(shore & shore - 1) && (shore | inland) === index;
       if (mouth && !inland) continue;
       const drawn = mouth ? (inland & inland - 1 ? index : inland) : index, several = drawn & drawn - 1;
-      rivers.push({ px: jx, y: jy, sheet: mouth || several && flood ? "river-delta" : "river-mountain", cell: drawn });
+      (mouth ? mouths : rivers).push({ px: jx, y: jy, sheet: mouth || several && flood ? "river-delta" : "river-mountain", cell: drawn });
     }
     for (const t of known) {
       const near = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([dx, dy]) => at(t.px + dx, t.y + dy)); // NW, NE, SW, SE
@@ -181,14 +181,18 @@ const Land = (() => {
       if (t.flags & 8) { let mask = 0; near.forEach((n, i) => { if (n && n.flags & 8 && linked(t, n, i === 1 || i === 2)) mask |= 1 << i; }); fields.push({ px: t.px, y: t.y, sheet: "irrigation" + ["", "-plains", "-desert", "-tundra"][groundOf(t)] || "irrigation", cell: mask }); }
       if (t.flags & 6) roads.push({ px: t.px, y: t.y, rail: t.flags & 4, to: [[0, -2], [1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1]].filter(([dx, dy]) => { const n = at(t.px + dx, t.y + dy); return n && (n.flags & 6 || S.cities.some(c => c.x === n.x && c.y === n.y)); }) });
     }
-    return { ground, rivers, raised, fields, roads, dark, hidden: [...hidden.values()], known };
+    return { ground, mouths, rivers, raised, fields, roads, dark, hidden: [...hidden.values()], known };
   }
 
   // ---- drawing; `all` calls back for each thing in sight with its middle ----
   function draw(g, L, all) {
     all(L.ground, (o, x, y) => g.drawImage(o.piece.from, o.piece.x, o.piece.y, W + 2, H + 2, x - W / 2 - 1, y - H / 2 - 1, W + 2, H + 2));
     const flat = (o, x, y) => g.drawImage(image[o.sheet], o.cell % 4 * W, (o.cell >> 2) * H, W, H, x - W / 2, y - H / 2, W, H);
-    all(L.rivers, flat); all(L.fields, flat);
+    // The order of `MAP_LAYERS`: a river runs over trees and hills, so that none of it is hidden,
+    // and under roads. Only its mouth lies under them.
+    all(L.mouths, flat);
+    all(L.raised, (o, x, y) => { const w = W * o.size, h = o.h * o.size; g.drawImage(image[o.sheet], o.col * W, o.row * o.h, W, o.h, x + o.dx - w / 2, y + o.dy + H * o.size / 2 - h, w, h); });
+    all(L.fields, flat); all(L.rivers, flat);
     for (const [color, wide] of [["#4a3520", 7], ["#a9844f", 4]]) {
       all(L.roads, (o, x, y) => {
         g.strokeStyle = o.rail ? (wide === 7 ? "#2a2522" : "#9a938a") : color; g.lineWidth = o.rail && wide === 4 ? 2 : wide; g.lineCap = "round"; g.beginPath();
@@ -196,7 +200,6 @@ const Land = (() => {
         for (const [dx, dy] of o.to) { g.moveTo(x, y); g.lineTo(x + dx * W / 4, y + dy * H / 4); } g.stroke();
       });
     }
-    all(L.raised, (o, x, y) => { const w = W * o.size, h = o.h * o.size; g.drawImage(image[o.sheet], o.col * W, o.row * o.h, W, o.h, x + o.dx - w / 2, y + o.dy + H * o.size / 2 - h, w, h); });
   }
   function veil(g, L, all, soft) { // what is out of sight is darker, and what nobody has seen is night
     const shade = (list, grow) => { g.beginPath(); all(list, (o, x, y) => { const w = W / 2 * grow, h = H / 2 * grow; g.moveTo(x, y - h); g.lineTo(x + w, y); g.lineTo(x, y + h); g.lineTo(x - w, y); g.closePath(); }); g.fill(); };

@@ -42,6 +42,23 @@ pub fn p_win(attack: f64, defence: f64, attacker_hp: i32, defender_hp: i32) -> f
     sum.clamp(0.0, 1.0)
 }
 
+/// How a battle of [`p_win`] can end: the hit points of the attacker and the
+/// defender, one of them 0, and the chance of it. The chances add up to 1.
+pub fn endings(attack: f64, defence: f64, attacker: i32, defender: i32) -> Vec<(i32, i32, f64)> {
+    let wins = |attacker, defender| p_win(attack, defence, attacker, defender);
+    // Lost fewer than `k` rounds: won with `k` hit points to begin with.
+    let won = (1..=attacker).map(|k| {
+        let exactly = wins(k, defender) - wins(k - 1, defender);
+        (attacker - k + 1, 0, exactly)
+    });
+    let lost = (1..).zip(
+        battle(attack, defence, attacker, defender)
+            .into_iter()
+            .skip(1),
+    );
+    won.chain(lost.map(|(k, p)| (0, k, p))).collect()
+}
+
 /// The chance at least one of independent events with chances `chances`
 /// happens: `1 − Π (1 − p)` (wave 10: a fleet losing a ship to any of the
 /// enemy warships in reach).
@@ -627,5 +644,24 @@ mod tests {
             "{measured} vs {}",
             walk.capture
         );
+    }
+
+    #[test]
+    fn the_endings_of_a_battle_add_up_to_its_chances() {
+        for (attacker, defender) in [(1, 1), (3, 3), (4, 2), (1, 5)] {
+            let ends = endings(3.0, 2.0, attacker, defender);
+            let sum = |of: &dyn Fn(&(i32, i32, f64)) -> bool| -> f64 {
+                ends.iter().filter(|e| of(e)).map(|e| e.2).sum()
+            };
+            assert!((sum(&|_| true) - 1.0).abs() < 1e-12);
+            let wins = p_win(3.0, 2.0, attacker, defender);
+            assert!((sum(&|e| e.1 == 0) - wins).abs() < 1e-12);
+            assert!(ends.iter().all(|e| e.2 > 0.0 && (e.0 == 0) != (e.1 == 0)));
+        }
+        // Unhurt only by winning every round.
+        let round = round_chance(3.0, 2.0);
+        let unhurt = endings(3.0, 2.0, 3, 3)[0];
+        assert_eq!((unhurt.0, unhurt.1), (3, 0));
+        assert!((unhurt.2 - round.powi(3)).abs() < 1e-12);
     }
 }

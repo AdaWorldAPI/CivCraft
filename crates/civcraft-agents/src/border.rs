@@ -519,7 +519,7 @@ impl<S: Strategist> Directed<S> {
         let effect = self
             .0
             .weighs()
-            .then(|| effect::of_a_guard(&view, e, nearest.map(|n| n.0)))
+            .then(|| effect::of_a_guard(&view, sonata, e, nearest.map(|n| n.0)))
             .flatten();
         let record = beliefs.record(e.rival);
         let defenders = view

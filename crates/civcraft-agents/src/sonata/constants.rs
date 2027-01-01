@@ -206,6 +206,8 @@ pub(crate) const UNIT_CARRY_TURNS: i32 = 20;
 /// missing in time; one shorter of more is taken as lost, and kept from
 /// draining the treasury.
 pub(crate) const RUSH_MAX_GAP: usize = 2;
+/// Gold for each shield that is missing (`LABOR_RULES.shield_cost_in_gold`).
+pub(crate) const HURRY_GOLD_PER_SHIELD: i32 = 4;
 /// E7: under a government that hurries with citizens, only a city at least
 /// this big is hurried against a war threat.
 pub(crate) const POP_RUSH_MIN_SIZE: i32 = 3;

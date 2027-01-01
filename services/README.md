@@ -32,6 +32,9 @@ or `docker build -t civcraft .` in the top folder. The variables are in
 `/` shows everything the program knows, also what the nation itself cannot see.
 There is no password, so the service has no public address.
 
+[`table`](table/README.md) is another service with a `Dockerfile` of its own. It is made for a
+public address: without the link to a seat there is nothing to see.
+
 ## Not there yet
 
 - Ada: no line to her, and no persona in the game. See Linear EXO-684.

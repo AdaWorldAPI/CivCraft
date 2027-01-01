@@ -254,10 +254,11 @@ pub fn names() -> String {
         let (a, d, m) = (s.attack, s.defense, s.moves);
         lines += &format!("u\t{}\t{}\t{a}\t{d}\t{m}\t{sort}\n", kind.name(), s.cost);
     }
-    // Where the units that we have drawn ourselves stand on their sheet.
-    for (cell, name) in include_str!("../art/figures.txt").lines().enumerate() {
+    // Where the units that we have drawn ourselves stand: the sheet, and the cell on it.
+    for line in include_str!("../art/figures.txt").lines() {
+        let (name, place) = line.split_once('\t').unwrap_or_default();
         if let Some(kind) = UnitKind::all().position(|k| k.name() == name) {
-            lines += &format!("f\t{kind}\t{cell}\n");
+            lines += &format!("f\t{kind}\t{place}\n");
         }
     }
     for building in Building::all() {

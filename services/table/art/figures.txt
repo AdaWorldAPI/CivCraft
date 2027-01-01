@@ -1,42 +1,42 @@
-Settler
-Worker
-Scout
-Warrior
-Archer
-Spearman
-Hoplite
-Swordsman
-Legionary
-Horseman
-Chariot
-Catapult
-Pikeman
-Medieval Infantry
-Longbowman
-Knight
-Trebuchet
-Leader
-Explorer
-Musketman
-Rifleman
-Cavalry
-Cannon
-Army
-Infantry
-Guerilla
-Marine
-Artillery
-Tank
-Flak
-Curragh
-Galley
-Dromon
-Caravel
-Carrack
-Galleon
-Fighter
-Bomber
-Helicopter
-Jet Fighter
-Stealth Fighter
-Stealth Bomber
+Settler	0	0
+Worker	0	1
+Scout	0	2
+Warrior	0	3
+Archer	0	4
+Spearman	0	5
+Hoplite	1	0
+Swordsman	1	1
+Legionary	1	2
+Horseman	1	3
+Chariot	1	4
+Catapult	1	5
+Pikeman	2	0
+Medieval Infantry	2	1
+Longbowman	2	2
+Knight	2	3
+Trebuchet	2	4
+Leader	2	5
+Explorer	3	0
+Musketman	3	1
+Rifleman	3	2
+Cavalry	3	3
+Cannon	3	4
+Army	3	5
+Infantry	4	0
+Guerilla	4	1
+Marine	4	2
+Artillery	4	3
+Tank	4	4
+Flak	4	5
+Curragh	5	0
+Galley	5	1
+Dromon	5	2
+Caravel	5	3
+Carrack	5	4
+Galleon	5	5
+Fighter	6	0
+Bomber	6	1
+Helicopter	6	2
+Jet Fighter	6	3
+Stealth Fighter	6	4
+Stealth Bomber	6	5

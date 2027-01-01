@@ -9,6 +9,7 @@ turns before it out again, also there.
 | --- | --- | --- |
 | [`world-host`](world-host) | no | keeps the pace, remembers what happened, answers `/health` and `/` |
 | [`civcraft`](civcraft) | yes | the game, its player, and why a city was lost |
+| [`table`](table/README.md) | yes | a game for several people in their browsers, on its own |
 | [`plug`](plug) | yes | its class in OGAR, `0x1B01`, and the events in it, as a hot-plug |
 | [`trial-judge`](../experiments/trial-judge) | no | which played-out alternative may be called a cause |
 

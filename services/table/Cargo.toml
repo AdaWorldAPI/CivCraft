@@ -1,0 +1,30 @@
+# CivCraft for several people in their browsers: a table with four seats, a secret link for
+# each, and computer players in the seats nobody took.
+[package]
+name = "civcraft-table"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+civcraft-agents = { path = "../../crates/civcraft-agents" }
+civcraft-mapgen = { path = "../../crates/civcraft-mapgen" }
+civcraft-sim = { path = "../../crates/civcraft-sim" }
+getrandom = "0.4"
+# The type of a player's settings, in `SeatAgent`. Nothing is sent as JSON.
+serde_json = "1"
+tiny_http = { version = "0.12", default-features = false }
+
+[dev-dependencies]
+# To stage a meeting of two people.
+civcraft-sim = { path = "../../crates/civcraft-sim", features = ["scenarios"] }
+
+[workspace]
+
+[profile.dev]
+opt-level = 2
+
+# Same release profile as the CivCraft workspace.
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

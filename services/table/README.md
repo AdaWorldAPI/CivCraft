@@ -1,0 +1,48 @@
+# A table for several people
+
+A game of CivCraft in the browser. Four seats, a secret link for each, and a computer in
+every seat that nobody has taken. It works on a phone too.
+
+    cd services/table
+    cargo run --release
+
+It prints the link of the first seat. Whoever opens that link is the host and finds an
+"Invite a friend" button beside every free seat. It needs no Civilization III files: the page
+draws everything itself.
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `PORT` | where the table is | 8080 |
+| `TABLE_PATIENCE` | seconds the others have once the first is ready | 180 |
+| `TABLE_SAVE` | a file to go on from after a restart; the seats are kept beside it | not kept |
+| `TABLE_ADDRESS` | the address in front of the link that is printed | `http://localhost:PORT` |
+
+## How it goes
+
+- Everybody moves at the same time. The next turn begins when all who are there have ended
+  theirs, or when the time is up.
+- Whoever has closed the page is away after 40 seconds and holds up nobody. While nobody is
+  there, the game waits.
+- A friend can come in the middle of a game and takes over from the computer. The host can
+  give a seat back to it.
+- Two people make peace when both have offered it.
+
+## How it is built
+
+A person's seat is an agent's seat like a computer's
+([`person.rs`](src/person.rs)). So the page shows what the nation knows and no more, and the
+game checks every move the same way. `Simulation::seat_session` opens such a seat while the
+table waits. A language model could sit down through the same door.
+
+The key of a seat stands behind the `#` of its link and then in a header, so it is in no
+address. The link of the first seat is printed at the start and so is in the log: whoever can
+read the log can play it.
+
+## Not there yet
+
+- Trade, treaties other than peace, the worklist, ships with passengers, bombardment,
+  aircraft and the United Nations.
+- Automatic workers.
+- News about what happened to others, and seeing the computers move.
+- Ada. See Linear EXO-684.
+- A table on the web: the service that runs there is still [`civcraft`](../civcraft).

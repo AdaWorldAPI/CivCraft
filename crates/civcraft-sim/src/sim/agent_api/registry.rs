@@ -158,6 +158,17 @@ impl Simulation {
         true
     }
 
+    /// [`Self::set_agent_seat`] in the middle of a game: the seat's new player
+    /// sees at once what its units and cities see, and not only from the next
+    /// round on.
+    pub fn hand_over_seat(&mut self, seat: usize, id: AgentId) -> bool {
+        let taken = self.set_agent_seat(seat, id);
+        if taken {
+            self.refresh_visibility();
+        }
+        taken
+    }
+
     /// The registered name of the agent that plays `seat`; `None` for any
     /// other seat.
     pub fn seat_agent_name(&self, seat: usize) -> Option<&'static str> {

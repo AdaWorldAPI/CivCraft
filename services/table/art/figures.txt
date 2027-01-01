@@ -40,3 +40,53 @@ Helicopter	6	2
 Jet Fighter	6	3
 Stealth Fighter	6	4
 Stealth Bomber	6	5
+Frigate	7	0
+Ironclad	7	1
+Transport	7	2
+Destroyer	7	3
+Battleship	7	4
+Submarine	7	5
+Mech Infantry	8	0
+Modern Armor	8	1
+Radar Artillery	8	2
+Mobile SAM	8	3
+TOW Infantry	8	4
+Paratrooper	8	5
+Bowman	9	0
+Impi	9	1
+Immortals	9	2
+Jaguar Warrior	9	3
+Javelin Thrower	9	4
+Enkidu Warrior	9	5
+War Chariot	10	0
+Three-Man Chariot	10	1
+Mounted Warrior	10	2
+Numidian Mercenary	10	3
+Gallic Swordsman	10	4
+Chasqui Scout	10	5
+Samurai	11	0
+Rider	11	1
+Keshik	11	2
+War Elephant	11	3
+Ansar Warrior	11	4
+Berserk	11	5
+Conquistador	12	0
+Hwach'a	12	1
+Swiss Mercenary	12	2
+Musketeer	12	3
+Cossack	12	4
+Sipahi	12	5
+Man-O-War	13	0
+Privateer	13	1
+Carrier	13	2
+AEGIS Cruiser	13	3
+Nuclear Submarine	13	4
+Cruiser	13	5
+Ancient Cavalry	14	0
+Crusader	14	1
+Panzer	14	2
+Modern Paratrooper	14	3
+F-15	15	0
+Cruise Missile	15	1
+Tactical Nuke	15	2
+ICBM	15	3

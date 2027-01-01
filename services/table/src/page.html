@@ -36,7 +36,7 @@ input, select { background: #141a16; border: 1px solid var(--line); border-radiu
 @media (max-width: 760px) {
   #top { flex-wrap: nowrap; gap: 10px; white-space: nowrap; font-size: 14px }
   #top span { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1 }
-  #top span:first-child, #top button { flex-shrink: 0 }
+  #top > span:first-child, #top > span:nth-child(2), #top #due, #top button { flex-shrink: 0 }
   #side { top: auto; left: 0; width: auto; height: 42vh; border-left: 0; border-top: 1px solid var(--line) }
   #say { bottom: 44vh }
 }
@@ -51,13 +51,14 @@ input, select { background: #141a16; border: 1px solid var(--line); border-radiu
   <label>Your name<br><input id="name" maxlength="24" autocomplete="nickname" style="width:100%"></label>
   <button class="main">Take your seat</button>
 </form></div>
+<script src="/land.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const key = location.hash.slice(1);
 const colors = ["#d2483c", "#3f7fd0", "#d9a92f", "#8a55c0", "#3fa37a", "#d07a35", "#5fb5c8", "#c05590"];
 const colorOf = n => colors[n] || "#777";
-let names = null, S = null, picked = null, city = null, skipped = new Set(), view = { x: 0, y: 0, z: 1 }, centred = false, busy = false;
+let names = null, S = null, picked = null, city = null, skipped = new Set(), view = { x: 0, y: 0, z: innerWidth > 760 ? .8 : .6 }, land = null, centred = false, busy = false;
 
 // ---- talking to the table ----
 const text = new TextEncoder();
@@ -107,7 +108,7 @@ function read(buffer) { // the order of `state` in wire.rs
   s.alive = r.u8();
   if (!s.alive) return s;
   for (const o of s.seats) { o.nation = r.text(); o.war = r.u8(); o.wish = r.u8(); }
-  s.w = r.u16(); s.h = r.u16(); s.wrap = r.u8(); s.tiles = r.bytes(s.w * s.h * 4);
+  s.w = r.u16(); s.h = r.u16(); s.wrap = r.u8(); s.tiles = r.bytes(s.w * s.h * 6);
   s.units = r.many(r.u16(), () => ({ id: r.u32(), kind: r.u8(), x: r.u16(), y: r.u16(), hp: r.u8(), most: r.u8(), moves: r.u8(), busy: r.u8(), founds: r.u8(),
     jobs: r.many(r.u8(), () => ({ turns: r.u8(), name: r.text() })), owner: s.seat }));
   s.others = r.many(r.u16(), () => ({ owner: r.u8(), kind: r.u8(), x: r.u16(), y: r.u16(), hp: r.u8() }));
@@ -131,6 +132,7 @@ async function look() {
   if (r.status === 204) return;
   if (!r.ok) { $("door").style.display = "grid"; $("about").textContent = await r.text(); $("door").querySelector("button").disabled = true; return; }
   const old = S; S = read(await r.arrayBuffer()); S.at = Date.now();
+  if (S.alive) land = Land.prepare(S);
   if (old && old.turn !== S.turn) { skipped.clear(); }
   if (picked !== null && !(S.units || []).some(u => u.id === picked)) picked = null;
   if (city !== null && !(S.own && S.own.has(city))) city = null;
@@ -139,34 +141,27 @@ async function look() {
   show();
 }
 async function fetchNames() {
-  const lists = { t: [], u: [], b: [], a: [], r: [] };
+  const lists = { t: [], u: [], b: [], a: [], r: [] }; let version = "";
   for (const line of (await (await fetch("/names")).text()).split("\n")) {
     const p = line.split("\t");
-    if (p[0] === "a" || p[0] === "r") lists[p[0]][+p[1]] = p[2];
+    if (p[0] === "v") version = p[1];
+    else if (p[0] === "a" || p[0] === "r") lists[p[0]][+p[1]] = p[2];
     else if (p[0] === "u") lists.u.push({ name: p[1], cost: +p[2], a: +p[3], d: +p[4], m: +p[5], sort: p[6] });
     else if (p[0] === "b") lists.b.push({ name: p[1], cost: +p[2] });
     else if (p[0] === "t") lists.t.push(p[1]);
   }
+  await Land.load(version); // once: they stay in the browser
   names = lists;
 }
 
 // ---- the map ----
-const W = 64, H = 32, map = $("map"), g = map.getContext("2d");
-const ground = ["#2f6690", "#20486b", "#3b7ea6", "#e6ecee", "#2f6b3a", "#d8c184", "#4c7f45", "#6d9f4c", "#8f9a55", "#8c8273", "#b3a95a", "#5d7f5e", "#a7ad97", "#4583ad", "#9cb25a", "#6f5750", "#6d9f4c"];
+const W = Land.W, H = Land.H, map = $("map"), g = map.getContext("2d");
 const at = (x, y) => [(2 * x + (y & 1)) * W / 2, y * H / 2];
-const tile = (x, y) => S.tiles.subarray((y * S.w + x) * 4, (y * S.w + x) * 4 + 4);
+const tile = (x, y) => S.tiles.subarray((y * S.w + x) * 6, (y * S.w + x) * 6 + 6);
 function beside(x, y, dx, dy) { const d = 2 * x + (y & 1) + dx, v = y + dy; let u = (d - (v & 1)) / 2; if (S.wrap) u = (u + S.w) % S.w; return u < 0 || u >= S.w || v < 0 || v >= S.h ? null : tile(u, v); }
 function centre(o) { const [x, y] = at(o.x, o.y); view.x = x; view.y = y; }
 function shape(...points) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
 const diamond = (x, y, s = 1) => shape([x, y - H / 2 * s], [x + W / 2 * s, y], [x, y + H / 2 * s], [x - W / 2 * s, y]);
-function feature(kind, x, y) {
-  const tree = (dx, dy, c, w = 6, h = 13) => { g.fillStyle = c; shape([x + dx - w, y + dy], [x + dx, y + dy - h], [x + dx + w, y + dy]); g.fill(); };
-  if (kind === 6) { tree(-13, 3, "#2f5c33"); tree(0, 8, "#37693b"); tree(12, 2, "#2f5c33"); tree(1, -2, "#2a532e"); }
-  if (kind === 4) { g.fillStyle = "#1f5230"; for (const [a, b] of [[-12, 0], [0, 6], [12, 0], [0, -6]]) { g.beginPath(); g.arc(x + a, y + b, 6, 0, 7); g.fill(); } }
-  if (kind === 8) { g.fillStyle = "#77824a"; for (const [a, b] of [[-10, 5], [9, 6], [1, -1]]) { g.beginPath(); g.ellipse(x + a, y + b, 11, 9, 0, Math.PI, 0); g.fill(); } }
-  if (kind === 9 || kind === 15) { g.fillStyle = "#6a6259"; shape([x - 20, y + 9], [x - 2, y - 20], [x + 18, y + 9]); g.fill(); g.fillStyle = kind === 15 ? "#d2552f" : "#eef1f2"; shape([x - 8, y - 10], [x - 2, y - 20], [x + 5, y - 10]); g.fill(); }
-  if (kind === 11) { g.strokeStyle = "#3e5c46"; g.lineWidth = 2; g.beginPath(); for (const a of [-12, 0, 12]) { g.moveTo(x + a, y + 5); g.lineTo(x + a, y - 4); } g.stroke(); }
-}
 function icon(sort, x, y) {
   g.strokeStyle = g.fillStyle = "#fff"; g.lineWidth = 2; g.lineCap = g.lineJoin = "round"; g.beginPath();
   const l = (...p) => { g.moveTo(x + p[0], y + p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(x + p[i], y + p[i + 1]); };
@@ -184,53 +179,49 @@ function draw() {
   const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
   if (map.width !== w * dpr || map.height !== h * dpr) { map.width = w * dpr; map.height = h * dpr; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = "#10140f"; g.fillRect(0, 0, w, h);
-  if (!S || !S.alive || !names) return;
+  if (!S || !S.alive || !names || !land) return;
   const mid = middle(); g.translate(mid.x, mid.y); g.scale(view.z, view.z); g.translate(-view.x, -view.y);
   const wide = S.w * W, left = view.x - mid.x / view.z, right = view.x + (w - mid.x) / view.z;
   const top = view.y - mid.y / view.z, bottom = view.y + (h - mid.y) / view.z;
   const shifts = S.wrap ? [-2, -1, 0, 1, 2].map(k => k * wide).filter(s => s + wide + W > left && s - W < right) : [0];
-  const all = (list, f) => { for (const s of shifts) for (const o of list) { const [x, y] = at(o.x, o.y); if (x + s > left - W && x + s < right + W && y > top - 2 * H && y < bottom + 2 * H) f(o, x + s, y); } };
-  const known = [];
-  for (let y = Math.max(0, Math.floor(top / (H / 2)) - 2); y < Math.min(S.h, bottom / (H / 2) + 3); y++) for (let x = 0; x < S.w; x++) { const t = tile(x, y); if (t[0]) known.push({ x, y, t }); }
-  all(known, ({ t }, x, y) => { g.fillStyle = ground[t[0] - 1]; diamond(x, y, 1.02); g.fill(); });
-  all(known, ({ x: px, y: py, t }, x, y) => {
-    const f = t[1];
-    if (f & 8) { g.strokeStyle = "#4b86b8aa"; g.lineWidth = 1.5; g.beginPath(); for (const a of [-8, 0, 8]) { g.moveTo(x + a - 8, y + a / 2 + 4); g.lineTo(x + a + 8, y + a / 2 - 4); } g.stroke(); }
-    if (f & 6) { g.strokeStyle = f & 4 ? "#3a3430" : "#8a6a45"; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 15, y); g.lineTo(x + 15, y); g.moveTo(x, y - 8); g.lineTo(x, y + 8); g.stroke(); }
-    feature(t[0] - 1, x, y);
-    if (f & 1) { g.strokeStyle = "#4f9bd0"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x - 16, y - 8); g.quadraticCurveTo(x, y + 6, x + 16, y + 8); g.stroke(); }
-    if (f & 16) { g.fillStyle = "#2b2521"; g.beginPath(); g.arc(x + 8, y + 3, 4, 0, 7); g.fill(); }
-    if (f & 128) { g.fillStyle = "#6b4a2faa"; diamond(x, y, .6); g.fill(); }
-    if (f & 32) { g.fillStyle = "#e9dcb0"; shape([x - 7, y + 4], [x, y - 7], [x + 7, y + 4]); g.fill(); }
-    if (!(f & 64)) { g.fillStyle = "#0a0e0b80"; diamond(x, y, 1.02); g.fill(); }
-    if (t[2]) { // a border where the next tile belongs to somebody else
-      const tip = [[0, -H / 2], [W / 2, 0], [0, H / 2], [-W / 2, 0]], o = o2 => o2 && o2[2] === t[2];
-      g.strokeStyle = colorOf(t[2] - 1); g.lineWidth = 2.5; g.beginPath();
-      [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([dx, dy], i) => { if (!o(beside(px, py, dx, dy))) { const a = tip[i], b = tip[(i + 1) % 4]; g.moveTo(x + a[0] * .95, y + a[1] * .95); g.lineTo(x + b[0] * .95, y + b[1] * .95); } });
+  const all = (list, f) => { for (const s of shifts) for (const o of list) { const px = o.px ?? (o[0] ?? 2 * o.x + (o.y & 1)), y = (o.y ?? o[1]) * H / 2, x = px * W / 2 + s; if (x > left - W && x < right + W && y > top - 2 * H && y < bottom + 2 * H) f(o, x, y); } };
+  Land.draw(g, land, all);
+  all(land.known, (t, x, y) => {
+    if (t.owner) { // a border where the next tile belongs to somebody else
+      const tip = [[0, -H / 2], [W / 2, 0], [0, H / 2], [-W / 2, 0]];
+      g.strokeStyle = colorOf(t.owner - 1); g.lineWidth = 4; g.lineCap = "round"; g.beginPath();
+      [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([dx, dy], i) => { const n = beside(t.x, t.y, dx, dy); if (!n || n[2] !== t.owner) { const a = tip[i], b = tip[(i + 1) % 4]; g.moveTo(x + a[0] * .95, y + a[1] * .95); g.lineTo(x + b[0] * .95, y + b[1] * .95); } });
       g.stroke();
     }
-    if (t[3]) { g.fillStyle = "#fff"; g.beginPath(); g.arc(x - 12, y + 2, 3.5, 0, 7); g.fill(); g.strokeStyle = "#000"; g.lineWidth = 1; g.stroke(); }
+    if (t.flags & 128) { g.fillStyle = "#5b3a22aa"; diamond(x, y, .6); g.fill(); }
+    if (t.flags & 16) { g.fillStyle = "#3a2a1c"; g.strokeStyle = "#8a6b45"; g.lineWidth = 3; g.beginPath(); g.arc(x + 20, y + 8, 9, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); }
+    if (t.flags & 32) { g.fillStyle = "#c9a86a"; g.strokeStyle = "#5a4322"; g.lineWidth = 2; for (const a of [-14, 12]) { shape([x + a - 13, y + 12], [x + a, y - 12], [x + a + 13, y + 12]); g.fill(); g.stroke(); } }
+    if (t.thing) { const name = names.r[t.thing - 1]; g.font = "600 13px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(name).width + 10; g.fillStyle = "#10140fb0"; g.beginPath(); g.roundRect(x - w / 2, y + 12, w, 17, 8); g.fill(); g.fillStyle = "#f1e6c4"; g.fillText(name, x, y + 21); }
   });
-  all(S.cities, (c, x, y) => {
-    g.fillStyle = "#e6dcc3"; g.fillRect(x - 16, y - 8, 12, 12); g.fillRect(x - 2, y - 14, 10, 18); g.fillRect(x + 9, y - 6, 10, 10);
-    g.fillStyle = "#8b4a35"; shape([x - 18, y - 8], [x - 10, y - 15], [x - 2, y - 8]); g.fill(); shape([x - 4, y - 14], [x + 3, y - 21], [x + 10, y - 14]); g.fill();
-  });
-  const here = new Map(); for (const u of [...S.others, ...S.units]) { const k = u.x + "," + u.y; here.set(k, (here.get(k) || 0) + 1); }
-  const top1 = new Map(); for (const u of [...S.others, ...S.units]) { const k = u.x + "," + u.y; if (!top1.has(k) || u.id === picked) top1.set(k, u); }
-  all([...top1.values()], (u, x, y) => {
-    const inCity = S.cities.some(c => c.x === u.x && c.y === u.y), dy = inCity ? 8 : -4, kind = names.u[u.kind];
-    if (u.id !== undefined && u.id === picked) { g.strokeStyle = "#fff"; g.lineWidth = 2; g.setLineDash([5, 4]); diamond(x, y, .95); g.stroke(); g.setLineDash([]); }
-    g.fillStyle = colorOf(u.owner); g.strokeStyle = "#0009"; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y + dy, 12, 0, 7); g.fill(); g.stroke();
-    if (u.owner === S.seat && !u.moves) { g.fillStyle = "#0005"; g.fill(); }
-    icon(kind.sort, x, y + dy); bar(x, y + dy + 13, Math.min(1, u.hp / (u.most || Math.max(u.hp, 3))));
-    const n = here.get(u.x + "," + u.y); if (n > 1) { g.fillStyle = "#000c"; g.beginPath(); g.arc(x + 11, y + dy - 9, 6.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, x + 11, y + dy - 8.5); }
-  });
+  Land.veil(g, land, all, 18 * view.z * dpr);
+  const big = (x, y, f) => { g.save(); g.translate(x, y); g.scale(1.7, 1.7); f(); g.restore(); };
+  all(S.cities, (c, x, y) => big(x, y, () => {
+    const house = (a, b, w, h) => { g.fillStyle = "#efe3c8"; g.fillRect(a, b - h, w, h); g.fillStyle = "#cdbb95"; g.fillRect(a + w * .6, b - h, w * .4, h); g.fillStyle = "#a4523b"; shape([a - 2, b - h], [a + w / 2, b - h - w * .55], [a + w + 2, b - h]); g.fill(); };
+    g.fillStyle = "#0004"; g.beginPath(); g.ellipse(0, 2, 24, 10, 0, 0, 7); g.fill();
+    if (c.size > 2) house(-22, 0, 9, 7); if (c.size > 4) house(13, 1, 9, 8); if (c.size > 6) house(-6, -7, 10, 16);
+    house(-13, 3, 12, 10); house(1, 5, 12, 9); if (c.size > 1) house(-3, -2, 8, 13);
+  }));
+  const here = new Map(), top1 = new Map();
+  for (const u of [...S.others, ...S.units]) { const k = u.x + "," + u.y; here.set(k, (here.get(k) || 0) + 1); if (!top1.has(k) || u.id === picked) top1.set(k, u); }
+  const chosen = unit(); if (chosen) all([chosen], (u, x, y) => { g.strokeStyle = "#fff"; g.lineWidth = 3; g.setLineDash([9, 7]); diamond(x, y, .95); g.stroke(); g.setLineDash([]); });
+  all([...top1.values()], (u, x, y) => big(x, y + (S.cities.some(c => c.x === u.x && c.y === u.y) ? 14 : -4), () => {
+    g.fillStyle = "#0005"; g.beginPath(); g.ellipse(0, 12, 11, 4, 0, 0, 7); g.fill();
+    g.fillStyle = colorOf(u.owner); g.strokeStyle = "#f4ecd8"; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 12, 0, 7); g.fill(); g.stroke();
+    if (u.owner === S.seat && !u.moves) { g.fillStyle = "#0006"; g.fill(); }
+    icon(names.u[u.kind].sort, 0, 0); bar(0, 14, Math.min(1, u.hp / (u.most || Math.max(u.hp, 3))));
+    const n = here.get(u.x + "," + u.y); if (n > 1) { g.fillStyle = "#000c"; g.beginPath(); g.arc(11, -9, 6.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 11, -8.5); }
+  }));
   g.textAlign = "center"; g.textBaseline = "middle";
-  all(S.cities, (c, x, y) => {
-    g.font = "600 12px system-ui"; const label = `${c.size}  ${c.name}`, wl = g.measureText(label).width + 12;
-    g.fillStyle = colorOf(c.owner); g.fillRect(x - wl / 2, y - 39, wl, 16); g.fillStyle = "#fff"; g.fillText(label, x, y - 30.5);
-    const own = S.own.get(c.id); if (own && own.idle) { g.fillStyle = "#d9a441"; g.beginPath(); g.arc(x + wl / 2, y - 39, 5, 0, 7); g.fill(); }
-  });
+  all(S.cities, (c, x, y) => big(x, y - 36, () => {
+    g.font = "600 12px system-ui"; const label = `${c.size}  ${c.name}`, wl = g.measureText(label).width + 14;
+    g.fillStyle = colorOf(c.owner); g.beginPath(); g.roundRect(-wl / 2, -8, wl, 16, 4); g.fill(); g.fillStyle = "#fff"; g.fillText(label, 0, .5);
+    const own = S.own.get(c.id); if (own && own.idle) { g.fillStyle = "#d9a441"; g.beginPath(); g.arc(wl / 2, -8, 5, 0, 7); g.fill(); }
+  }));
 }
 function middle() { const small = innerWidth <= 760; return { x: (innerWidth - (small ? 0 : 320)) / 2, y: (54 + innerHeight - (small ? innerHeight * .42 : 0)) / 2 }; }
 function tileAt(px, py) {
@@ -252,7 +243,7 @@ map.onpointermove = e => {
 map.onpointerup = e => { fingers.delete(e.pointerId); if (moved <= 6 && !fingers.size) tap(tileAt(e.clientX, e.clientY)); };
 map.onpointercancel = e => fingers.delete(e.pointerId);
 map.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY / 500)); };
-function zoom(by) { view.z = Math.min(2.5, Math.max(.35, view.z * by)); paint(); }
+function zoom(by) { view.z = Math.min(1.6, Math.max(.2, view.z * by)); paint(); }
 function paint() {
   if (S && S.w && S.wrap) view.x = ((view.x % (S.w * W)) + S.w * W) % (S.w * W);
   if (S && S.h) view.y = Math.min(S.h * H / 2, Math.max(0, view.y));
@@ -368,11 +359,12 @@ function show() {
   section("News", S.news.length ? el("ul", { class: "list" }, ...S.news.slice(0, 15).map(n => el("li", {}, el("span", { class: "dim" }, n.turn + "  "), n.text))) : el("div", { class: "dim" }, "Nothing yet."));
   side.replaceChildren(...parts); side.scrollTop = scroll; paint(); clock();
 }
-function clock() { const d = $("due"); if (d && S) d.textContent = `next turn in ${Math.max(0, S.due - Math.floor((Date.now() - S.at) / 1000))} s`; }
+function clock() { const d = $("due"); if (d && S) d.textContent = (innerWidth > 760 ? "next turn in " : "") + Math.max(0, S.due - Math.floor((Date.now() - S.at) / 1000)) + " s"; }
 $("door").querySelector("form").onsubmit = e => { e.preventDefault(); act([1, 0], $("name").value); };
 setInterval(clock, 1000);
 (async () => {
-  try { await fetchNames(); await look(); } catch { say("The table cannot be reached."); }
+  $("say").textContent = "Loading the landscape …"; $("say").style.visibility = "visible";
+  try { await fetchNames(); await look(); $("say").style.visibility = "hidden"; } catch { say("The table cannot be reached."); }
   setInterval(() => { if (!busy) look().catch(() => say("The table cannot be reached.")); }, 1000);
 })();
 </script>

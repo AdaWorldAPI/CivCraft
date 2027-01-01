@@ -59,6 +59,7 @@ pub use crate::sim::{
     MAX_MEMORY_BYTES, Pact, Production, Resource, Specialist, Terrain, TreatyMap, TreatyOffer,
     UnitId, UnitKind, VassalKind, VassalTerms, WorkKind, WorklistEdit,
 };
+pub use crate::world::TerrainBase;
 
 /// An agent's saved notes: opaque bytes it encodes and versions itself. They
 /// clone and save with the game, at most [`MAX_MEMORY_BYTES`] per seat.

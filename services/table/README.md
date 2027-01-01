@@ -7,8 +7,8 @@ every seat that nobody has taken. It works on a phone too.
     cargo run --release
 
 It prints the link of the first seat. Whoever opens that link is the host and finds an
-"Invite a friend" button beside every free seat. It needs no Civilization III files: the page
-draws everything itself.
+"Invite a friend" button beside every free seat. It needs no Civilization III files: the
+landscape is CivCraft's own tileset, and the page draws cities and units itself.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
@@ -34,6 +34,10 @@ A person's seat is an agent's seat like a computer's
 game checks every move the same way. `Simulation::seat_session` opens such a seat while the
 table waits. A language model could sit down through the same door.
 
+The landscape is in [`art`](art), made from `data/tilesets/civcraft` by
+`scripts/table-art.py`: 3.4 MB that a browser loads once and keeps. [`land.js`](src/land.js)
+picks the piece for each tile by the desktop's rules.
+
 The key of a seat stands behind the `#` of its link and then in a header, so it is in no
 address. The link of the first seat is printed at the start and so is in the log: whoever can
 read the log can play it.
@@ -43,6 +47,9 @@ read the log can play it.
 - Trade, treaties other than peace, the worklist, ships with passengers, bombardment,
   aircraft and the United Nations.
 - Automatic workers.
+- Another difficulty than Regent. The game treats everybody at the table as it treats a
+  computer, and only on Regent do people and computers pay the same.
 - News about what happened to others, and seeing the computers move.
+- Pictures of cities, units and resources. The desktop takes them from Civilization III.
 - Ada. See Linear EXO-684.
 - A table on the web: the service that runs there is still [`civcraft`](../civcraft).

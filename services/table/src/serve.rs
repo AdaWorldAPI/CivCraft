@@ -3,6 +3,7 @@
 //! The key of a seat stands behind the `#` of the link, which a browser does not send, and then
 //! in the header `x-seat`. So it is in no address and in no log of a server in between.
 
+use crate::art;
 use crate::table::{Key, Table};
 use crate::wire::{self, LONGEST_ACT};
 use std::io::Read as _;
@@ -12,6 +13,7 @@ use std::time::{Duration, Instant};
 use tiny_http::{Header, Method, Request, Response, Server};
 
 const PAGE: &str = include_str!("page.html");
+const LAND: &str = include_str!("land.js");
 /// Requests that are answered at the same time.
 const HANDS: usize = 4;
 const TICK: Duration = Duration::from_millis(250);
@@ -24,14 +26,18 @@ fn table(shared: &Shared) -> MutexGuard<'_, Table> {
 }
 
 fn answer(status: u16, kind: &str, body: impl Into<Vec<u8>>) -> Answer {
+    keep(status, kind, "no-store", body)
+}
+
+fn keep(status: u16, kind: &str, how_long: &str, body: impl Into<Vec<u8>>) -> Answer {
     let headers = [
         ("content-type", kind),
-        ("cache-control", "no-store"),
+        ("cache-control", how_long),
         ("referrer-policy", "no-referrer"),
         ("x-content-type-options", "nosniff"),
         (
             "content-security-policy",
-            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; \
+            "default-src 'none'; script-src 'self' 'unsafe-inline'; img-src 'self'; style-src 'unsafe-inline'; \
              connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         ),
     ];
@@ -65,8 +71,13 @@ fn unhex(text: &str) -> Option<Key> {
 fn reply(shared: &Shared, request: &mut Request) -> Answer {
     let url = request.url().to_owned();
     let (path, query) = url.split_once('?').unwrap_or((&url, ""));
+    if let (Method::Get, Some(sheet)) = (request.method(), art::sheet(path)) {
+        let for_good = "public, max-age=31536000, immutable";
+        return keep(200, "image/webp", for_good, sheet);
+    }
     match (request.method(), path) {
         (Method::Get, "/") => return answer(200, "text/html; charset=utf-8", PAGE),
+        (Method::Get, "/land.js") => return answer(200, "text/javascript; charset=utf-8", LAND),
         (Method::Get, "/names") => return say(200, &wire::names()),
         (Method::Get, "/health") => {
             drop(table(shared));

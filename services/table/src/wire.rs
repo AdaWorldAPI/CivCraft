@@ -212,12 +212,13 @@ fn job(kind: WorkKind) -> &'static str {
     }
 }
 
-/// The names behind the numbers, for the page to fetch once: a line for each thing, a letter
+/// The version of the sheets and the names behind the numbers, for the page to fetch once: a
+/// line for each thing, a letter
 /// for what it is in front, parts separated by tabs. Advances and resources tell their number,
 /// the others count from 0.
 #[must_use]
 pub fn names() -> String {
-    let mut lines = String::new();
+    let mut lines = format!("v\t{:016x}\n", crate::art::version());
     for t in Terrain::ALL {
         lines += &format!("t\t{}\n", t.name());
     }
@@ -349,7 +350,7 @@ fn seen(
     w.u16(size.width);
     w.u16(size.height);
     w.flag(size.wraps_horizontally);
-    let mut tiles = vec![[0u8; 4]; (size.width * size.height).max(0) as usize];
+    let mut tiles = vec![[0u8; 6]; (size.width * size.height).max(0) as usize];
     for (x, y, t) in view.known_tiles() {
         let bits = [
             t.river,
@@ -368,6 +369,8 @@ fn seen(
             flags,
             t.owner.map_or(0, plus_one),
             t.resource.map_or(0, |r| plus_one(r as usize)),
+            t.soil as u8,
+            t.river_edges,
         ];
     }
     w.0.extend(tiles.iter().flatten());

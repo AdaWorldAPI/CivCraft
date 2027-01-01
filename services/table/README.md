@@ -9,7 +9,7 @@ every seat that nobody has taken. It works on a phone too.
 It prints the link of the first seat. Whoever opens that link is the host and finds an
 "Invite a friend" button beside every free seat. It needs no Civilization III files: the
 landscape is CivCraft's own tileset, the cities are rendered from our own models, and the
-units are our own figures, or [pictures from Freeciv](art/freeciv/README.md) where there is none yet.
+units, resources, icons and leaders are our own pictures.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
@@ -66,6 +66,5 @@ read the log can play it.
 - Another difficulty than Regent. The game treats everybody at the table as it treats a
   computer, and only on Regent do people and computers pay the same.
 - News about what happened to others, and seeing the computers move.
-- Pictures of our own for the other units, 25 leaders, aluminum and uranium, and cities of later
-  eras. The desktop takes them from Civilization III.
+- Portraits of the other 25 leaders, and cities of later eras. The desktop takes them from Civilization III.
 - Ada. See Linear EXO-684.

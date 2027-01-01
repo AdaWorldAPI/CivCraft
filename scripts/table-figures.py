@@ -3,7 +3,7 @@
 
     python3 scripts/table-figures.py      # needs Pillow, numpy and scipy
 
-A sheet in services/table/art/figures has three columns and two rows of figures without a
+A sheet in services/table/art/figures has two rows of two or three figures without a
 background, or on white. What takes the colour of the nation is painted magenta. A sheet
 becomes units-N.webp: above the figures, with grey in place of magenta, and below only that grey.
 The page lays the colour of the nation over it, and fetches a sheet when it first shows one of its
@@ -26,19 +26,29 @@ SHEETS = {
     "units-5-industrial": ["Infantry", "Guerilla", "Marine", "Artillery", "Tank", "Flak"],
     "ships-1": ["Curragh", "Galley", "Dromon", "Caravel", "Carrack", "Galleon"],
     "air-1": ["Fighter", "Bomber", "Helicopter", "Jet Fighter", "Stealth Fighter", "Stealth Bomber"],
+    "ships-2": ["Frigate", "Ironclad", "Transport", "Destroyer", "Battleship", "Submarine"],
+    "units-6-modern": ["Mech Infantry", "Modern Armor", "Radar Artillery", "Mobile SAM", "TOW Infantry", "Paratrooper"],
+    "unique-1": ["Bowman", "Impi", "Immortals", "Jaguar Warrior", "Javelin Thrower", "Enkidu Warrior"],
+    "unique-2": ["War Chariot", "Three-Man Chariot", "Mounted Warrior", "Numidian Mercenary", "Gallic Swordsman", "Chasqui Scout"],
+    "unique-3": ["Samurai", "Rider", "Keshik", "War Elephant", "Ansar Warrior", "Berserk"],
+    "unique-4": ["Conquistador", "Hwach'a", "Swiss Mercenary", "Musketeer", "Cossack", "Sipahi"],
+    "ships-3": ["Man-O-War", "Privateer", "Carrier", "AEGIS Cruiser", "Nuclear Submarine", "Cruiser"],
+    "special-1": ["Ancient Cavalry", "Crusader", "Panzer", "Modern Paratrooper"],
+    # Its last two cells are resources.
+    "last-1": ["F-15", "Cruise Missile", "Tactical Nuke", "ICBM"],
 }
-RESOURCES = {
-    "resources-1": [
-        "Horses", "Iron", "Wheat", "Cattle", "Fish", "Game",
-        "Gold", "Gems", "Wine", "Incense", "Ivory", "Silk",
-        "Dyes", "Furs", "Spice", "Sugar", "Tobacco", "Tropical Fruit",
-        "Whales", "Oasis", "Saltpeter", "Coal", "Oil", "Rubber",
-    ],
-}
+RESOURCES = {"resources-1": (6, 4, range(24)), "last-1": (3, 2, [4, 5])}
+THINGS = [
+    "Horses", "Iron", "Wheat", "Cattle", "Fish", "Game",
+    "Gold", "Gems", "Wine", "Incense", "Ivory", "Silk",
+    "Dyes", "Furs", "Spice", "Sugar", "Tobacco", "Tropical Fruit",
+    "Whales", "Oasis", "Saltpeter", "Coal", "Oil", "Rubber",
+    "Aluminum", "Uranium",
+]
 # By the leader, as the rules name them.
 LEADERS = {"leaders-1": ["Caesar", "Cleopatra", "Alexander", "Hammurabi", "Xerxes", "Hannibal"]}
 # The page knows what they are, in this order.
-ICONS = ["icons-1"]
+ICONS = {"icons-1": (6, 4, range(24))}
 CELL, ACROSS = 384, 8
 # So many pixels of a sheet are one of a cell: a standing figure is as high in all of them.
 SHRINK = 1.025
@@ -107,19 +117,18 @@ def small(image, size):
 
 
 def grid(to, sheets, size, name):
-    """Things that take no colour: six to a row on their sheets, as `name`.webp in small cells."""
-    count = 24 * len(sheets)
-    whole = Image.new("RGBA", (ACROSS * size, count // ACROSS * size))
-    for n, sheet in enumerate(sheets):
-        pixels = clear(np.array(Image.open(to / f"figures/{sheet}.webp").convert("RGBA")))
-        for i in range(24):
-            cut = figure(pixels, i % 6, i // 6, 6, 4).astype(float) / 255
-            h, w = cut.shape[:2]
-            shrink = max(h, w) / (size - 4)
-            fits = (round(w / shrink), round(h / shrink))
-            at = 24 * n + i
-            place = (at % ACROSS * size + (size - fits[0]) // 2, at // ACROSS * size + (size - fits[1]) // 2)
-            whole.paste(small(cut, fits), place)
+    """Things that take no colour, one after the other, as `name`.webp in small cells. Of each sheet
+    is said how many columns and rows it has, and which of its cells are meant."""
+    cells = [(sheet, columns, rows, i) for sheet, (columns, rows, wanted) in sheets.items() for i in wanted]
+    whole = Image.new("RGBA", (ACROSS * size, -(-len(cells) // ACROSS) * size))
+    pixels = {sheet: clear(np.array(Image.open(to / f"figures/{sheet}.webp").convert("RGBA"))) for sheet in sheets}
+    for at, (sheet, columns, rows, i) in enumerate(cells):
+        cut = figure(pixels[sheet], i % columns, i // columns, columns, rows).astype(float) / 255
+        h, w = cut.shape[:2]
+        shrink = max(h, w) / (size - 4)
+        fits = (round(w / shrink), round(h / shrink))
+        place = (at % ACROSS * size + (size - fits[0]) // 2, at // ACROSS * size + (size - fits[1]) // 2)
+        whole.paste(small(cut, fits), place)
     whole.save(to / f"{name}.webp", quality=90, method=6)
 
 
@@ -156,8 +165,7 @@ def main():
         whole.save(to / f"units-{n}.webp", quality=88, method=6)
     (to / "figures.txt").write_text("".join(lines))
     grid(to, RESOURCES, 128, "resources")
-    things = [name for sheet in RESOURCES.values() for name in sheet]
-    (to / "resources.txt").write_text("".join(f"{name}\n" for name in things))
+    (to / "resources.txt").write_text("".join(f"{name}\n" for name in THINGS))
     grid(to, ICONS, 64, "icons")
     portraits(to)
 

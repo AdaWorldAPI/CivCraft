@@ -21,14 +21,14 @@ const Land = (() => {
     "hills", "hills-plains", "hills-forest", "hills-jungle", "mountains", "mountains-snow", "mountains-forest", "mountains-jungle",
     "volcano", "volcano-snow", "volcano-forest", "volcano-jungle", "floodplains", "river-delta", "river-mountain",
     "irrigation", "irrigation-plains", "irrigation-desert", "irrigation-tundra"];
-  const PLACES = "cities", UNITS = "freeciv/units";
+  const PLACES = "cities";
   const PIXELS = new Set(SHEETS.slice(0, 9));
   const image = {}, pixels = {};
   const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
   async function load(v) {
     version = v;
-    await Promise.all([...SHEETS, PLACES, UNITS, "resources"].map(async name => {
+    await Promise.all([...SHEETS, PLACES, "resources"].map(async name => {
       const i = new Image(); i.src = `/art/${name}.webp?${version}`; await i.decode(); image[name] = i;
       if (PIXELS.has(name)) { const c = canvas(i.width, i.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); pixels[name] = { w: i.width, d: g.getImageData(0, 0, i.width, i.height).data }; }
     }));
@@ -215,8 +215,7 @@ const Land = (() => {
   const place = (g, row, col, x, y, s = 1) => g.drawImage(image[PLACES], col * 384, row * 320, 384, 320, x - 96 * s, y - 104 * s, 192 * s, 160 * s);
   const hue = kind => HUES[kind];
   // Our own figures stand on sheets of cells of 384, in the row above the figures and below their cloth,
-  // which takes the colour of the nation. A sheet is fetched when one of its units is first seen. A
-  // unit that has none yet shows one of Freeciv's: 128 by 96, ten in a row.
+  // which takes the colour of the nation. A sheet is fetched when one of its units is first seen.
   const CELL = 384, sheets = new Map(), dyed = new Map(); let figures = new Map(), version = "", arrived = () => {};
   const own = (places, then) => { figures = places; arrived = then; };
   function fetched(n) {
@@ -243,7 +242,6 @@ const Land = (() => {
   // Its feet stand at (x, y); `h` is how high a cell of ours is.
   function unit(g, kind, color, x, y, h) {
     const at = figures.get(kind);
-    if (!at) { const w = h * .96; g.drawImage(image[UNITS], kind % 10 * 128, Math.floor(kind / 10) * 96, 128, 96, x - w / 2, y + h * .09 - w * .75, w, w * .75); return; }
     const sheet = fetched(at[0]).image; if (!sheet) return;
     const m = g.getTransform(), [all, half] = dye(sheet, at[0], at[1], color);
     g.drawImage(h * Math.hypot(m.a, m.b) > CELL * .55 ? all : half, x - h / 2, y - h * 174 / 192, h, h);
@@ -251,10 +249,8 @@ const Land = (() => {
   // A resource lies on its tile, 128 a cell and eight in a row.
   function thing(g, cell, x, y, s) { g.drawImage(image.resources, cell % 8 * 128, Math.floor(cell / 8) * 128, 128, 128, x - s / 2, y - s / 2, s, s); }
   function face(kind, color) {
-    const c = canvas(256, 192), d = c.getContext("2d"), at = figures.get(kind); c.className = "face";
-    if (!at) d.drawImage(image[UNITS], kind % 10 * 128, Math.floor(kind / 10) * 96, 128, 96, 0, 0, 256, 192);
-    else { const s = fetched(at[0]), show = () => unit(d, kind, color, 128, 176, 192); s.image ? show() : s.waiting.push(show); }
-    return c;
+    const c = canvas(256, 192), d = c.getContext("2d"), s = fetched(figures.get(kind)[0]), show = () => unit(d, kind, color, 128, 176, 192);
+    c.className = "face"; s.image ? show() : s.waiting.push(show); return c;
   }
   return { load, prepare, draw, veil, place, unit, face, own, thing, hue, W, H };
 })();

@@ -22,3 +22,5 @@ Saltpeter
 Coal
 Oil
 Rubber
+Aluminum
+Uranium

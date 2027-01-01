@@ -278,14 +278,10 @@ fn every_sheet_of_the_page_is_there() {
     let names = [list, ground].map(|l| l.split('"').skip(1).step_by(2));
     let names: Vec<&str> = names.into_iter().flatten().collect();
     assert_eq!(names.len(), 32);
-    for name in names.into_iter().chain([
-        "cities",
-        "parchment",
-        "freeciv/units",
-        "resources",
-        "icons",
-        "leaders",
-    ]) {
+    for name in names
+        .into_iter()
+        .chain(["cities", "parchment", "resources", "icons", "leaders"])
+    {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
     }
@@ -342,20 +338,20 @@ fn the_page_of_the_advances_is_up_to_date() {
 }
 
 #[test]
-fn every_unit_has_its_picture() {
-    let pictures = include_str!("../art/freeciv/units.txt").lines();
-    let pictures: Vec<&str> = pictures.filter_map(|l| l.split('\t').next()).collect();
-    let names = civcraft_table::wire::names();
-    let units = names.lines().filter_map(|l| l.strip_prefix("u\t"));
-    let units: Vec<&str> = units.filter_map(|l| l.split('\t').next()).collect();
-    assert_eq!(pictures, units);
-    let own = include_str!("../art/figures.txt");
-    let placed = names.lines().filter(|l| l.starts_with("f\t")).count();
-    assert_eq!(
-        placed,
-        own.lines().count(),
-        "a figure of a unit there is not"
-    );
+fn every_unit_and_every_resource_has_its_picture() {
+    let names = wire::names();
+    let of = |sort| names.lines().filter(move |l| l.starts_with(sort));
+    let units = of("u\t").count();
+    assert_eq!(units, 92);
+    let mut drawn: Vec<&str> = of("f\t").filter_map(|l| l.split('\t').nth(1)).collect();
+    drawn.sort_unstable();
+    drawn.dedup();
+    assert_eq!(drawn.len(), units);
+    let own = include_str!("../art/figures.txt").lines().count();
+    assert_eq!(own, units, "a figure of a unit there is not, or two of one");
+    // A resource with a picture tells its cell, too.
+    assert!(of("r\t").all(|l| l.split('\t').count() == 4));
+    assert_eq!(of("r\t").count(), 26);
 }
 
 #[test]

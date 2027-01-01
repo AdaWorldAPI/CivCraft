@@ -143,11 +143,13 @@ impl Player {
             return Ok(());
         }
         let mut games = self.games();
+        // The end of a game is noted again when the player leaves it.
+        if games.first() == Some(&game) {
+            return Ok(());
+        }
         // A finished game stays when its world is played again.
         games.retain(|known| {
-            known.seed != game.seed
-                || known.nation != game.nation
-                || (known.state != State::Open && known.turn != game.turn)
+            known.seed != game.seed || known.nation != game.nation || known.state != State::Open
         });
         games.insert(0, game);
         let text: String = games.iter().map(Played::line).collect();
@@ -548,6 +550,24 @@ mod tests {
                 Some(game(1, 2, *state))
             );
         }
+        // The world played again, past the turn of the win and to another one.
+        for next in [
+            game(1, 6, State::Open),
+            game(1, 7, State::Open),
+            game(1, 6, State::Won),
+            game(1, 6, State::Won),
+        ] {
+            player.remember(next).unwrap();
+        }
+        assert_eq!(
+            player.games(),
+            [
+                game(1, 6, State::Won),
+                game(1, 6, State::Won),
+                game(2, 9, State::Open)
+            ],
+            "both wins, each once"
+        );
         player.become_player(Some("Marc")).unwrap();
         assert!(player.games().is_empty(), "another player's are not theirs");
     }

@@ -223,6 +223,11 @@ pub fn names() -> String {
     for nation in civcraft_rules::rules::civilizations::all() {
         let (name, noun) = (&nation.name, &nation.noun);
         lines += &format!("c\t{name}\t{}\t{noun}\n", nation.culture_group_index);
+        // Where the portrait of its leader stands on their sheet.
+        let mut drawn = include_str!("../art/leaders.txt").lines();
+        if let Some(cell) = drawn.position(|leader| leader == nation.leader) {
+            lines += &format!("l\t{name}\t{cell}\t{}\n", nation.leader);
+        }
     }
     for t in Terrain::ALL {
         lines += &format!("t\t{}\n", t.name());

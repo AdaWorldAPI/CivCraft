@@ -66,6 +66,6 @@ read the log can play it.
 - Another difficulty than Regent. The game treats everybody at the table as it treats a
   computer, and only on Regent do people and computers pay the same.
 - News about what happened to others, and seeing the computers move.
-- Pictures of our own for the units after the first two sheets, for aluminum and uranium, and cities of later eras. The desktop takes them from
-  Civilization III.
+- Pictures of our own for the other units, 25 leaders, aluminum and uranium, and cities of later
+  eras. The desktop takes them from Civilization III.
 - Ada. See Linear EXO-684.

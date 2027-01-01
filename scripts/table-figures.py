@@ -8,7 +8,8 @@ background, or on white. What takes the colour of the nation is painted magenta.
 the same cells: figures.webp as they are, with grey in place of magenta, and cloth.webp with only
 that grey. The page lays the colour of the nation over the cloth. figures.txt names the cells.
 A sheet of resources has six columns and four rows; resources.webp and resources.txt come from it.
-The icons of the panels are such a sheet, too.
+The icons of the panels are such a sheet, too. Leaders are square portraits with a background, six
+to a sheet; leaders.webp and leaders.txt come from them.
 """
 from pathlib import Path
 
@@ -19,6 +20,11 @@ from scipy import ndimage
 SHEETS = {
     "units-1-start": ["Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"],
     "units-2-ancient": ["Hoplite", "Swordsman", "Legionary", "Horseman", "Chariot", "Catapult"],
+    "units-3-medieval": ["Pikeman", "Medieval Infantry", "Longbowman", "Knight", "Trebuchet", "Leader"],
+    "units-4-gunpowder": ["Explorer", "Musketman", "Rifleman", "Cavalry", "Cannon", "Army"],
+    "units-5-industrial": ["Infantry", "Guerilla", "Marine", "Artillery", "Tank", "Flak"],
+    "ships-1": ["Curragh", "Galley", "Dromon", "Caravel", "Carrack", "Galleon"],
+    "air-1": ["Fighter", "Bomber", "Helicopter", "Jet Fighter", "Stealth Fighter", "Stealth Bomber"],
 }
 RESOURCES = {
     "resources-1": [
@@ -28,6 +34,8 @@ RESOURCES = {
         "Whales", "Oasis", "Saltpeter", "Coal", "Oil", "Rubber",
     ],
 }
+# By the leader, as the rules name them.
+LEADERS = {"leaders-1": ["Caesar", "Cleopatra", "Alexander", "Hammurabi", "Xerxes", "Hannibal"]}
 # The page knows what they are, in this order.
 ICONS = ["icons-1"]
 CELL, ACROSS = 192, 8
@@ -114,6 +122,21 @@ def grid(to, sheets, size, name):
     whole.save(to / f"{name}.webp", quality=90, method=6)
 
 
+def portraits(to):
+    names = [name for sheet in LEADERS.values() for name in sheet]
+    whole = Image.new("RGB", (ACROSS * 128, -(-len(names) // ACROSS) * 128))
+    for n, sheet in enumerate(LEADERS):
+        picture = Image.open(to / f"figures/{sheet}.webp").convert("RGB")
+        side = picture.width // 3
+        for i in range(6):
+            x, y, at = i % 3 * side, i // 3 * side, 6 * n + i
+            # Without the thin line between two of them.
+            face = picture.crop((x + 6, y + 6, x + side - 6, y + side - 6)).resize((128, 128), Image.Resampling.LANCZOS)
+            whole.paste(face, (at % ACROSS * 128, at // ACROSS * 128))
+    whole.save(to / "leaders.webp", quality=88, method=6)
+    (to / "leaders.txt").write_text("".join(f"{name}\n" for name in names))
+
+
 def main():
     to = Path(__file__).resolve().parent.parent / "services/table/art"
     names = [name for units in SHEETS.values() for name in units]
@@ -139,6 +162,7 @@ def main():
     things = [name for sheet in RESOURCES.values() for name in sheet]
     (to / "resources.txt").write_text("".join(f"{name}\n" for name in things))
     grid(to, ICONS, 64, "icons")
+    portraits(to)
 
 
 main()

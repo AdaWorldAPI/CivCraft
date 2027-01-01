@@ -10,3 +10,33 @@ Legionary
 Horseman
 Chariot
 Catapult
+Pikeman
+Medieval Infantry
+Longbowman
+Knight
+Trebuchet
+Leader
+Explorer
+Musketman
+Rifleman
+Cavalry
+Cannon
+Army
+Infantry
+Guerilla
+Marine
+Artillery
+Tank
+Flak
+Curragh
+Galley
+Dromon
+Caravel
+Carrack
+Galleon
+Fighter
+Bomber
+Helicopter
+Jet Fighter
+Stealth Fighter
+Stealth Bomber

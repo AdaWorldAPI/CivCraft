@@ -286,6 +286,7 @@ fn every_sheet_of_the_page_is_there() {
         "cloth",
         "resources",
         "icons",
+        "leaders",
     ]) {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
@@ -352,6 +353,13 @@ fn every_unit_has_its_picture() {
         own.lines().count(),
         "a figure of a unit there is not"
     );
+}
+
+#[test]
+fn every_portrait_belongs_to_a_nation() {
+    let names = wire::names();
+    let placed = names.lines().filter(|l| l.starts_with("l\t")).count();
+    assert_eq!(placed, include_str!("../art/leaders.txt").lines().count());
 }
 
 #[test]

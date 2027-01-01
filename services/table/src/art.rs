@@ -29,6 +29,7 @@ const SHEETS: &[(&str, &[u8])] = sheets! {
     "irrigation-desert"
     "irrigation-plains"
     "irrigation-tundra"
+    "leaders"
     "marsh"
     "mountains"
     "mountains-forest"

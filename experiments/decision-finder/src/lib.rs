@@ -121,7 +121,8 @@ pub fn load(
 }
 
 /// Spreads a number over all 64 bits (splitmix64), so that no two seeds are neighbours.
-fn spread(mut x: u64) -> u64 {
+#[must_use]
+pub fn spread(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
     x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
@@ -296,6 +297,7 @@ impl Finder {
 
 /// A city that was just lost, with the game as it was before each of the last turns. Nothing
 /// has been tried yet. It needs nothing of the game that goes on, so another thread can take it.
+#[derive(Clone)]
 pub struct Case {
     finder: Finder,
     loss: Loss,
@@ -341,6 +343,83 @@ impl Case {
             }
         }
         loss
+    }
+}
+
+/// How the seat stands some turns after a loss.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Standing {
+    /// The city in question is ours.
+    pub city: bool,
+    /// Our cities without it.
+    pub others: usize,
+    /// The size of all our cities together, with it.
+    pub people: i32,
+}
+
+impl Case {
+    /// Plays on from `turn` with `order`, or as it was played, until `after` turns after the
+    /// loss. One game for each of `dice`, and in it how the seat stood at each of `after`,
+    /// which must rise. The dice are none that [`Case::settle`] uses.
+    ///
+    /// # Panics
+    /// When the city was not ours on `turn`, or that is longer ago than was looked back.
+    #[must_use]
+    pub fn aftermath(
+        &self,
+        (turn, order): (u32, Option<Order>),
+        after: &[u32],
+        dice: std::ops::Range<u64>,
+    ) -> Vec<Vec<Standing>> {
+        let Finder { seat, id, options } = &self.finder;
+        let before = self.past.iter().find(|b| b.turn == turn);
+        let before = before.expect("a turn of this case");
+        let city = self.loss.city;
+        let given = order.map(|order| Given { order, city, turn });
+        let (registry, _) = lane::registry(*id, given).expect("checked when loading");
+        let lost = self.loss.turn;
+        let next = std::sync::atomic::AtomicU64::new(dice.start);
+        let play = |mut from: Simulation| {
+            attach(&mut from, registry);
+            let mut done = Vec::new();
+            loop {
+                let at = next.fetch_add(1, Ordering::Relaxed);
+                if at >= dice.end {
+                    return done;
+                }
+                let mut game = from.clone();
+                let label = [u64::from(turn), u64::from(city.get()), at, options.seed];
+                let seed = label.into_iter().fold(2, |s, part| spread(s ^ part));
+                WorldBuilder::new(&mut game).random_seed(seed as u32);
+                let mut played = turn;
+                let stands = after.iter().map(|after| {
+                    while played <= lost + after {
+                        game.simulate_turn();
+                        played += 1;
+                    }
+                    Standing {
+                        city: ours(&game, *seat, city),
+                        others: game.cities_owned_by(*seat).filter(|c| c.id != city).count(),
+                        people: game.cities_owned_by(*seat).map(|c| c.size).sum(),
+                    }
+                });
+                done.push((at, stands.collect()));
+            }
+        };
+        let mut games: Vec<(u64, Vec<Standing>)> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..options.threads)
+                .map(|_| {
+                    let (from, play) = (before.game.clone(), &play);
+                    scope.spawn(move || play(from))
+                })
+                .collect();
+            let games = threads
+                .into_iter()
+                .map(|t| t.join().expect("a game played out"));
+            games.flatten().collect()
+        });
+        games.sort_by_key(|game| game.0);
+        games.into_iter().map(|game| game.1).collect()
     }
 }
 

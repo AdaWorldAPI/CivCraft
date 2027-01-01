@@ -21,12 +21,13 @@ const Land = (() => {
     "hills", "hills-plains", "hills-forest", "hills-jungle", "mountains", "mountains-snow", "mountains-forest", "mountains-jungle",
     "volcano", "volcano-snow", "volcano-forest", "volcano-jungle", "floodplains", "river-delta", "river-mountain",
     "irrigation", "irrigation-plains", "irrigation-desert", "irrigation-tundra"];
+  const PLACES = "cities", UNITS = "freeciv/units";
   const PIXELS = new Set(SHEETS.slice(0, 9));
   const image = {}, pixels = {};
   const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
   async function load(version) {
-    await Promise.all(SHEETS.map(async name => {
+    await Promise.all([...SHEETS, PLACES, UNITS].map(async name => {
       const i = new Image(); i.src = `/art/${name}.webp?${version}`; await i.decode(); image[name] = i;
       if (PIXELS.has(name)) { const c = canvas(i.width, i.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); pixels[name] = { w: i.width, d: g.getImageData(0, 0, i.width, i.height).data }; }
     }));
@@ -206,5 +207,14 @@ const Land = (() => {
     g.fillStyle = "#0a0e0b73"; shade(L.dark, 1);
     g.fillStyle = "#10140f"; g.shadowColor = "#10140f"; g.shadowBlur = soft; shade(L.hidden, 1.06); g.shadowBlur = 0;
   }
-  return { load, prepare, draw, veil, W, H };
+  // The colours of the small map, by terrain.
+  const HUES = ["#23649a", "#1a4778", "#3d84ad", "#e8eef0", "#3f6b2c", "#d3b878", "#456a2b", "#7f9a3f", "#8d8a4c", "#8b8478", "#b5a152", "#5f7a45", "#b9b9a4", "#3b8fb8", "#a9a04e", "#6f5a4e", "#7f9a3f"];
+  // A city, by culture group and size, or in the last row a village or a mine. They are rendered
+  // twice as large by scripts/table-cities.py, which also says where the middle of the tile is.
+  const place = (g, row, col, x, y, s = 1) => g.drawImage(image[PLACES], col * 384, row * 320, 384, 320, x - 96 * s, y - 104 * s, 192 * s, 160 * s);
+  const hue = kind => HUES[kind];
+  // A cell of 128 by 96 for each kind of unit, ten in a row.
+  const unit = (g, kind, x, y, w) => g.drawImage(image[UNITS], kind % 10 * 128, Math.floor(kind / 10) * 96, 128, 96, x - w / 2, y - w * 3 / 8, w, w * 3 / 4);
+  const face = kind => { const d = document.createElement("div"); d.className = "face"; d.style.backgroundImage = `url("${image[UNITS].src}")`; d.style.backgroundPosition = `${-(kind % 10) * 128}px ${-Math.floor(kind / 10) * 96}px`; return d; };
+  return { load, prepare, draw, veil, place, unit, face, hue, W, H };
 })();

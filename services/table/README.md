@@ -8,7 +8,8 @@ every seat that nobody has taken. It works on a phone too.
 
 It prints the link of the first seat. Whoever opens that link is the host and finds an
 "Invite a friend" button beside every free seat. It needs no Civilization III files: the
-landscape is CivCraft's own tileset, and the page draws cities and units itself.
+landscape is CivCraft's own tileset, the cities are rendered from our own models, and the
+units are [pictures from Freeciv](art/freeciv/README.md) for now.
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
@@ -42,7 +43,9 @@ table waits. A language model could sit down through the same door.
 
 The landscape is in [`art`](art), made from `data/tilesets/civcraft` by
 `scripts/table-art.py`: 3.4 MB that a browser loads once and keeps. [`land.js`](src/land.js)
-picks the piece for each tile by the desktop's rules.
+picks the piece for each tile by the desktop's rules. `scripts/table-cities.py` models the cities
+of the five culture groups in three sizes, a village and a mine, and renders them with Blender
+(about seven minutes); `scripts/table-parchment.py` makes the parchment of the panels.
 
 The key of a seat stands behind the `#` of its link and then in a header, so it is in no
 address. The link of the first seat is printed at the start and so is in the log: whoever can
@@ -56,5 +59,6 @@ read the log can play it.
 - Another difficulty than Regent. The game treats everybody at the table as it treats a
   computer, and only on Regent do people and computers pay the same.
 - News about what happened to others, and seeing the computers move.
-- Pictures of cities, units and resources. The desktop takes them from Civilization III.
+- Units of our own and pictures of resources, and cities of later eras. The desktop takes them from
+  Civilization III.
 - Ada. See Linear EXO-684.

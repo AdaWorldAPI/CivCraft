@@ -8,6 +8,7 @@ edition = "2024"
 [dependencies]
 civcraft-agents = { path = "../../crates/civcraft-agents" }
 civcraft-mapgen = { path = "../../crates/civcraft-mapgen" }
+civcraft-rules = { path = "../../crates/civcraft-rules" }
 civcraft-sim = { path = "../../crates/civcraft-sim" }
 getrandom = "0.4"
 # The type of a player's settings, in `SeatAgent`. Nothing is sent as JSON.

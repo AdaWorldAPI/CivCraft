@@ -4,61 +4,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>CivCraft</title>
 <style>
-:root { color-scheme: dark; --ink: #e9e4d6; --dim: #a59f8f; --bar: #1d2420; --line: #3a443d; --go: #d9a441; --bad: #e2705a }
+:root { color-scheme: light; --ink: #33240f; --dim: #75603c; --edge: #8a6a35; --line: #a98d5a66; --go: #8f2a1c; --bad: #a3261a; --paper: url(/art/parchment.webp); --titles: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", Georgia, serif }
 * { box-sizing: border-box }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #10140f; color: var(--ink); font: 15px/1.4 system-ui, sans-serif }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer }
+canvas { touch-action: none; cursor: pointer }
+#map { position: fixed; inset: 0; width: 100%; height: 100% }
 button, input, select { font: inherit; color: inherit }
-button { background: #2b352e; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer }
-button:hover { background: #364339 }
+button { background: linear-gradient(#f7ebcb, #dcc591); border: 1px solid var(--edge); border-radius: 5px; padding: 7px 12px; min-height: 38px; cursor: pointer; box-shadow: inset 0 1px #fffa, 0 1px 2px #0005 }
+button:hover { background: linear-gradient(#fff6dc, #e8d4a3) }
+button:active { transform: translateY(1px) }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--go); outline-offset: 2px }
-button.main { background: var(--go); color: #1a1405; border-color: var(--go); font-weight: 600 }
-button.on { background: #3f6b4a; border-color: #5b9468 }
-button:disabled { opacity: .45; cursor: default }
-input, select { background: #141a16; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 40px }
-#top { position: fixed; inset: 0 0 auto 0; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 6px 12px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--bar); border-bottom: 1px solid var(--line) }
-#top .grow { flex: 1 }
-#top b { font-weight: 600 }
-#side { position: fixed; right: 0; top: 54px; bottom: 0; width: 320px; overflow: auto; background: var(--bar); border-left: 1px solid var(--line); padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)) }
-#side h2 { font-size: 16px; margin: 0 0 4px }
+button.main { background: linear-gradient(#b8402c, #7d2014); color: #fff3d8; border-color: #551108; font-weight: 600; box-shadow: inset 0 1px #ffc9a855, 0 1px 3px #0007 }
+button.main:hover { background: linear-gradient(#c94d37, #8d2a1c) }
+button.on { background: linear-gradient(#64803f, #43592a); color: #fbf3da; border-color: #2f401c }
+button:disabled { opacity: .5; cursor: default }
+input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radius: 5px; padding: 7px 9px; min-height: 38px; max-width: 100% }
+.paper { position: fixed; background: var(--paper) #e5d4ad; background-clip: padding-box; border: 3px solid #c9a55c; border-radius: 7px; box-shadow: inset 0 0 0 1px #6d4d1d, inset 0 0 34px #7a551f59, 0 0 0 1px #4d3510, 0 5px 18px #000a }
+.paper h2 { font: 600 18px/1.2 var(--titles); letter-spacing: .02em; margin: 0 0 5px; color: #4a2b0d }
+#top { left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 18px; align-items: center; padding: 9px 18px; min-height: 46px }
+#top b { font: 600 18px/1 var(--titles) }
+#side { right: 12px; top: 12px; width: 312px; max-height: calc(100% - 112px); overflow: auto; padding: 16px 18px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent }
 #side section { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line) }
-#side section:last-child { border: 0 }
+#side section:last-child { border: 0; margin: 0; padding: 0 }
+#card { left: calc(50% - 162px); bottom: 14px; transform: translateX(-50%); width: max-content; max-width: min(600px, calc(100% - 590px)); min-width: 300px; padding: 13px 20px 15px; text-align: center }
+#card .row { justify-content: center }
+#card:has(.face) { padding-left: 152px }
+#card .face { position: absolute; left: 18px; top: calc(50% - 48px); margin: 0 }
+#card:empty, #side:empty, #top:empty { display: none }
+#end { position: fixed; right: 12px; bottom: 14px; width: 312px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: #f2e4c0; text-shadow: 0 1px 3px #000 }
+#end button { min-height: 60px; padding: 0 30px; border-radius: 30px; font: 600 20px/1 var(--titles) }
+#small { left: 12px; bottom: 14px; padding: 9px; line-height: 0 }
+#small canvas { border-radius: 2px; background: #10140f; box-shadow: 0 0 0 1px #4d3510 }
 .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center }
 .dim { color: var(--dim) }
 .bad { color: var(--bad) }
-.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; border: 1px solid #0008 }
+.dot { display: inline-block; width: 13px; height: 13px; border-radius: 3px 3px 7px 7px; margin-right: 7px; border: 1px solid #0009; box-shadow: inset 0 2px 2px #fff6; vertical-align: -1px }
+.face { width: 128px; height: 96px; margin: -4px auto 0; background-repeat: no-repeat }
+.bar { height: 9px; margin-top: 4px; border: 1px solid #5d431b; border-radius: 3px; background: #0002; overflow: hidden }
+.bar i { display: block; height: 100%; background: linear-gradient(#7fb04b, #4d7a25) }
+.bar.make i { background: linear-gradient(#6c9bc9, #33628f) }
 .list { margin: 4px 0 0; padding: 0; list-style: none }
 .list li { padding: 3px 0 }
-#say { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 90vw; background: #33231f; border: 1px solid var(--bad); border-radius: 8px; padding: 8px 14px; visibility: hidden }
-#door { position: fixed; inset: 0; display: none; place-items: center; background: #10140ff2; padding: 16px }
-#door form { width: min(380px, 100%); display: grid; gap: 12px }
-#door h1 { margin: 0; font-size: 26px }
-@media (max-width: 760px) {
-  #top { flex-wrap: nowrap; gap: 10px; white-space: nowrap; font-size: 14px }
+#say { position: fixed; left: 50%; top: 76px; transform: translateX(-50%); max-width: 90vw; background: #2b1a0cf0; color: #f8ecd0; border: 1px solid #c9a55c; border-radius: 6px; padding: 9px 16px; visibility: hidden; z-index: 3 }
+#door { position: fixed; inset: 0; display: none; place-items: center; background: #0b0d09d0; padding: 16px; z-index: 2 }
+#door form { position: static; width: min(420px, 100%); display: grid; gap: 14px; padding: 26px 28px 28px }
+#door h1 { margin: 0; font: 600 34px/1 var(--titles); color: #4a2b0d }
+#sit { display: grid; gap: 14px }
+@media (max-width: 900px) {
+  #top { right: 12px; gap: 12px; padding: 6px 14px; white-space: nowrap; font-size: 14px }
   #top span { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1 }
-  #top > span:first-child, #top > span:nth-child(2), #top #due, #top button { flex-shrink: 0 }
-  #side { top: auto; left: 0; width: auto; height: 42vh; border-left: 0; border-top: 1px solid var(--line) }
-  #say { bottom: 44vh }
+  #top > span:first-child, #top > span:nth-child(2) { flex-shrink: 0 }
+  #small { display: none }
+  .face { float: right; margin: -14px -8px 0 4px }
+  #side { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 42vh; max-height: none; border-radius: 12px 12px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)) }
+  #end { bottom: calc(42vh + 10px); pointer-events: none }
+  #end button { min-height: 50px; padding: 0 24px; font-size: 18px; pointer-events: auto }
 }
 </style>
 <canvas id="map" aria-label="The map. Everything on it is also in the panel."></canvas>
-<div id="top"></div>
-<div id="side"></div>
+<div id="top" class="paper"></div>
+<div id="side" class="paper"></div>
+<div id="card" class="paper"></div>
+<div id="small" class="paper" style="visibility:hidden"><canvas id="world" aria-label="The whole map"></canvas></div>
+<div id="end"></div>
 <div id="say" role="status"></div>
-<div id="door"><form>
+<div id="door"><form class="paper">
   <h1>CivCraft</h1>
   <div id="about"></div>
-  <label>Your name<br><input id="name" maxlength="24" autocomplete="nickname" style="width:100%"></label>
-  <button class="main">Take your seat</button>
+  <div id="sit">
+    <label>Your name<br><input id="name" maxlength="24" autocomplete="nickname" style="width:100%"></label>
+    <button class="main">Take your seat</button>
+  </div>
 </form></div>
 <script src="/land.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const key = location.hash.slice(1);
+// A link opened where the table already is changes only what is behind the #, and a browser
+// does not load the page again for that.
+addEventListener("hashchange", () => location.reload());
 const colors = ["#d2483c", "#3f7fd0", "#d9a92f", "#8a55c0", "#3fa37a", "#d07a35", "#5fb5c8", "#c05590"];
 const colorOf = n => colors[n] || "#777";
-let names = null, S = null, picked = null, city = null, skipped = new Set(), view = { x: 0, y: 0, z: innerWidth > 760 ? .8 : .6 }, land = null, centred = false, busy = false;
+let names = null, S = null, picked = null, city = null, skipped = new Set(), view = { x: 0, y: 0, z: innerWidth > 900 ? 1.1 : .6 }, land = null, centred = false, busy = false;
 
 // ---- talking to the table ----
 const text = new TextEncoder();
@@ -127,10 +155,16 @@ function read(buffer) { // the order of `state` in wire.rs
   for (const c of s.cities) c.name = towns.get(c.id) || "";
   return s;
 }
+function noSeat() {
+  $("door").style.display = "grid"; $("sit").style.display = "none";
+  $("about").textContent = (key ? "This link belongs to no seat. Was it copied to the end?" : "Everybody at this table has a link of their own, and this address is only the first half of one.")
+    + " A friend gets theirs from the host. The host finds the link of the first seat in the log of the server, in the line “The first seat”.";
+}
 async function look() {
   const r = await fetch("/state?since=" + (S ? S.version : ""), { headers: { "x-seat": key } });
   if (r.status === 204) return;
-  if (!r.ok) { $("door").style.display = "grid"; $("about").textContent = await r.text(); $("door").querySelector("button").disabled = true; return; }
+  if (r.status === 403) { noSeat(); return; }
+  if (!r.ok) throw new Error(r.status);
   const old = S; S = read(await r.arrayBuffer()); S.at = Date.now();
   if (S.alive) land = Land.prepare(S);
   if (old && old.turn !== S.turn) { skipped.clear(); }
@@ -141,7 +175,7 @@ async function look() {
   show();
 }
 async function fetchNames() {
-  const lists = { t: [], u: [], b: [], a: [], r: [] }; let version = "";
+  const lists = { t: [], u: [], b: [], a: [], r: [], c: {} }; let version = "";
   for (const line of (await (await fetch("/names")).text()).split("\n")) {
     const p = line.split("\t");
     if (p[0] === "v") version = p[1];
@@ -149,6 +183,7 @@ async function fetchNames() {
     else if (p[0] === "u") lists.u.push({ name: p[1], cost: +p[2], a: +p[3], d: +p[4], m: +p[5], sort: p[6] });
     else if (p[0] === "b") lists.b.push({ name: p[1], cost: +p[2] });
     else if (p[0] === "t") lists.t.push(p[1]);
+    else if (p[0] === "c") lists.c[p[1]] = +p[2];
   }
   await Land.load(version); // once: they stay in the browser
   names = lists;
@@ -162,18 +197,6 @@ function beside(x, y, dx, dy) { const d = 2 * x + (y & 1) + dx, v = y + dy; let 
 function centre(o) { const [x, y] = at(o.x, o.y); view.x = x; view.y = y; }
 function shape(...points) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
 const diamond = (x, y, s = 1) => shape([x, y - H / 2 * s], [x + W / 2 * s, y], [x, y + H / 2 * s], [x - W / 2 * s, y]);
-function icon(sort, x, y) {
-  g.strokeStyle = g.fillStyle = "#fff"; g.lineWidth = 2; g.lineCap = g.lineJoin = "round"; g.beginPath();
-  const l = (...p) => { g.moveTo(x + p[0], y + p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(x + p[i], y + p[i + 1]); };
-  if (sort === "settler") { l(-7, 5, 0, -6, 7, 5, -7, 5); l(0, -6, 0, 5); }
-  else if (sort === "worker") { l(-5, 6, 4, -4); l(-2, -6, 4, -4, 7, 2); }
-  else if (sort === "guard") { l(-5, -6, 5, -6, 5, 1, 0, 7, -5, 1, -5, -6); }
-  else if (sort === "rider") { l(-6, 5, -3, -3, 3, -6, 6, -2, 2, -1, 4, 6); }
-  else if (sort === "gun") { l(-6, 4, 6, -5); g.moveTo(x + 1, y + 5); g.arc(x - 2, y + 5, 3, 0, 7); }
-  else if (sort === "ship") { l(-7, 3, 7, 3, 4, 7, -4, 7, -7, 3); l(0, 3, 0, -7, 6, 0, 0, 0); }
-  else { l(-5, 6, 5, -6); l(-5, 1, 0, 6); }
-  g.stroke();
-}
 function bar(x, y, part) { g.fillStyle = "#000a"; g.fillRect(x - 10, y, 20, 3); g.fillStyle = part > .6 ? "#7ccf6a" : part > .3 ? "#e3b341" : "#e2705a"; g.fillRect(x - 10, y, 20 * part, 3); }
 function draw() {
   const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
@@ -189,41 +212,58 @@ function draw() {
   all(land.known, (t, x, y) => {
     if (t.owner) { // a border where the next tile belongs to somebody else
       const tip = [[0, -H / 2], [W / 2, 0], [0, H / 2], [-W / 2, 0]];
-      g.strokeStyle = colorOf(t.owner - 1); g.lineWidth = 4; g.lineCap = "round"; g.beginPath();
+      g.strokeStyle = colorOf(t.owner - 1); g.lineWidth = 3.5; g.lineCap = "round"; g.setLineDash([7, 7]); g.beginPath();
       [[1, -1], [1, 1], [-1, 1], [-1, -1]].forEach(([dx, dy], i) => { const n = beside(t.x, t.y, dx, dy); if (!n || n[2] !== t.owner) { const a = tip[i], b = tip[(i + 1) % 4]; g.moveTo(x + a[0] * .95, y + a[1] * .95); g.lineTo(x + b[0] * .95, y + b[1] * .95); } });
-      g.stroke();
+      g.stroke(); g.setLineDash([]);
     }
     if (t.flags & 128) { g.fillStyle = "#5b3a22aa"; diamond(x, y, .6); g.fill(); }
-    if (t.flags & 16) { g.fillStyle = "#3a2a1c"; g.strokeStyle = "#8a6b45"; g.lineWidth = 3; g.beginPath(); g.arc(x + 20, y + 8, 9, Math.PI, 0); g.closePath(); g.fill(); g.stroke(); }
-    if (t.flags & 32) { g.fillStyle = "#c9a86a"; g.strokeStyle = "#5a4322"; g.lineWidth = 2; for (const a of [-14, 12]) { shape([x + a - 13, y + 12], [x + a, y - 12], [x + a + 13, y + 12]); g.fill(); g.stroke(); } }
+    if (t.flags & 16) Land.place(g, 5, 1, x, y);
+    if (t.flags & 32) Land.place(g, 5, 0, x, y);
     if (t.thing) { const name = names.r[t.thing - 1]; g.font = "600 13px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; const w = g.measureText(name).width + 10; g.fillStyle = "#10140fb0"; g.beginPath(); g.roundRect(x - w / 2, y + 12, w, 17, 8); g.fill(); g.fillStyle = "#f1e6c4"; g.fillText(name, x, y + 21); }
   });
   Land.veil(g, land, all, 18 * view.z * dpr);
-  const big = (x, y, f) => { g.save(); g.translate(x, y); g.scale(1.7, 1.7); f(); g.restore(); };
-  all(S.cities, (c, x, y) => big(x, y, () => {
-    const house = (a, b, w, h) => { g.fillStyle = "#efe3c8"; g.fillRect(a, b - h, w, h); g.fillStyle = "#cdbb95"; g.fillRect(a + w * .6, b - h, w * .4, h); g.fillStyle = "#a4523b"; shape([a - 2, b - h], [a + w / 2, b - h - w * .55], [a + w + 2, b - h]); g.fill(); };
-    g.fillStyle = "#0004"; g.beginPath(); g.ellipse(0, 2, 24, 10, 0, 0, 7); g.fill();
-    if (c.size > 2) house(-22, 0, 9, 7); if (c.size > 4) house(13, 1, 9, 8); if (c.size > 6) house(-6, -7, 10, 16);
-    house(-13, 3, 12, 10); house(1, 5, 12, 9); if (c.size > 1) house(-3, -2, 8, 13);
-  }));
+  const big = (x, y, f, s = 1.7) => { g.save(); g.translate(x, y); g.scale(s, s); f(); g.restore(); };
+  const culture = n => names.c[S.seats[n] && S.seats[n].nation] ?? 1;
+  all([...S.cities].sort((a, b) => a.y - b.y), (c, x, y) => Land.place(g, culture(c.owner), c.size > 12 ? 2 : c.size > 6 ? 1 : 0, x, y, 1.2));
   const here = new Map(), top1 = new Map();
   for (const u of [...S.others, ...S.units]) { const k = u.x + "," + u.y; here.set(k, (here.get(k) || 0) + 1); if (!top1.has(k) || u.id === picked) top1.set(k, u); }
   const chosen = unit(); if (chosen) all([chosen], (u, x, y) => { g.strokeStyle = "#fff"; g.lineWidth = 3; g.setLineDash([9, 7]); diamond(x, y, .95); g.stroke(); g.setLineDash([]); });
-  all([...top1.values()], (u, x, y) => big(x, y + (S.cities.some(c => c.x === u.x && c.y === u.y) ? 14 : -4), () => {
-    g.fillStyle = "#0005"; g.beginPath(); g.ellipse(0, 12, 11, 4, 0, 0, 7); g.fill();
-    g.fillStyle = colorOf(u.owner); g.strokeStyle = "#f4ecd8"; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 12, 0, 7); g.fill(); g.stroke();
-    if (u.owner === S.seat && !u.moves) { g.fillStyle = "#0006"; g.fill(); }
-    icon(names.u[u.kind].sort, 0, 0); bar(0, 14, Math.min(1, u.hp / (u.most || Math.max(u.hp, 3))));
-    const n = here.get(u.x + "," + u.y); if (n > 1) { g.fillStyle = "#000c"; g.beginPath(); g.arc(11, -9, 6.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 11, -8.5); }
+  all([...top1.values()], (u, x, y) => big(x, y, () => {
+    if (S.cities.some(c => c.x === u.x && c.y === u.y)) { g.translate(-33, -1); g.scale(.72, .72); } else g.translate(0, -2); // beside a city, not before it
+    // Whose it is says the base it stands on.
+    g.fillStyle = "#0006"; g.beginPath(); g.ellipse(0, 12.5, 13, 6, 0, 0, 7); g.fill();
+    g.fillStyle = colorOf(u.owner); g.strokeStyle = "#f0d48c"; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 11, 12, 5.3, 0, 0, 7); g.fill(); g.stroke();
+    if (u.owner === S.seat && !u.moves) g.globalAlpha = .6;
+    Land.unit(g, u.kind, 0, -4, 46); g.globalAlpha = 1;
+    bar(0, 18, Math.min(1, u.hp / (u.most || Math.max(u.hp, 3))));
+    const n = here.get(u.x + "," + u.y); if (n > 1) { g.fillStyle = "#000c"; g.beginPath(); g.arc(15, -15, 6.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 15, -14.5); }
   }));
   g.textAlign = "center"; g.textBaseline = "middle";
-  all(S.cities, (c, x, y) => big(x, y - 36, () => {
-    g.font = "600 12px system-ui"; const label = `${c.size}  ${c.name}`, wl = g.measureText(label).width + 14;
-    g.fillStyle = colorOf(c.owner); g.beginPath(); g.roundRect(-wl / 2, -8, wl, 16, 4); g.fill(); g.fillStyle = "#fff"; g.fillText(label, 0, .5);
-    const own = S.own.get(c.id); if (own && own.idle) { g.fillStyle = "#d9a441"; g.beginPath(); g.arc(wl / 2, -8, 5, 0, 7); g.fill(); }
-  }));
+  all(S.cities, (c, x, y) => big(x, y + 36, () => {
+    // As wide as the name: the size on the nation's colour, and below it what an own city builds.
+    const own = S.own.get(c.id), work = !own ? "" : own.idle ? "nothing to build" : thing(own).name + (own.shields > 0 ? ": " + Math.max(1, Math.ceil((own.cost - own.stored) / own.shields)) : "");
+    g.font = "600 11.5px system-ui"; const wn = g.measureText(c.name).width; g.font = "9px system-ui"; const wl = Math.max(wn, g.measureText(work).width) + 14, h = own ? 25 : 15, box = 17, left = -(wl + box) / 2;
+    g.fillStyle = "#000a"; g.fillRect(left + 1, -6, wl + box, h); g.fillStyle = "#1c150ce6"; g.fillRect(left + box, -7, wl, h); g.fillStyle = colorOf(c.owner); g.fillRect(left, -7, box, h);
+    g.strokeStyle = "#d8bd7c"; g.lineWidth = .8; g.strokeRect(left, -7, wl + box, h);
+    g.fillStyle = "#fff"; g.font = "700 12px system-ui"; g.fillText(c.size, left + box / 2, h / 2 - 6.5); g.font = "600 11.5px system-ui"; g.fillText(c.name, left + box + wl / 2, .8);
+    if (own) { g.font = "9px system-ui"; g.fillStyle = own.idle ? "#ffc35a" : "#d9cba6"; g.fillText(work, left + box + wl / 2, 11.5); }
+  }, 1.35));
+  whole(left, top, right, bottom);
 }
-function middle() { const small = innerWidth <= 760; return { x: (innerWidth - (small ? 0 : 320)) / 2, y: (54 + innerHeight - (small ? innerHeight * .42 : 0)) / 2 }; }
+// ---- the whole world, small: a tile is two wide and one high ----
+const world = $("world"), small = world.getContext("2d");
+function whole(left, top, right, bottom) {
+  const k = 190 / (2 * S.w + 1), dpr = devicePixelRatio || 1, w = (2 * S.w + 1) * k, h = (S.h + 1) * k;
+  $("small").style.visibility = "visible";
+  if (world.width !== Math.round(w * dpr) || world.height !== Math.round(h * dpr)) { world.width = Math.round(w * dpr); world.height = Math.round(h * dpr); world.style.width = w + "px"; world.style.height = h + "px"; }
+  small.setTransform(dpr * k, 0, 0, dpr * k, 0, 0); small.fillStyle = "#10140f"; small.fillRect(0, 0, w, h);
+  for (const t of land.known) { small.fillStyle = t.owner ? colorOf(t.owner - 1) : Land.hue(t.kind); small.fillRect(t.px, t.y, 2.06, 1.06); }
+  small.fillStyle = "#fff"; for (const c of S.cities) small.fillRect(2 * c.x + (c.y & 1), c.y, 2, 1.4);
+  small.strokeStyle = "#fff"; small.lineWidth = 1 / k; const x = left / (W / 2), wide = (right - left) / (W / 2);
+  for (const s of S.wrap ? [-2 * S.w, 0, 2 * S.w] : [0]) small.strokeRect(x + s + 1, top / (H / 2) + .5, wide, (bottom - top) / (H / 2));
+}
+world.onpointerdown = world.onpointermove = e => { if (!S || !S.w || !(e.buttons & 1)) return; const b = world.getBoundingClientRect(); view.x = ((e.clientX - b.left) / b.width * (2 * S.w + 1) - 1) * W / 2; view.y = ((e.clientY - b.top) / b.height * (S.h + 1) - .5) * H / 2; paint(); };
+function middle() { const narrow = innerWidth <= 900; return { x: (innerWidth - (narrow ? 0 : 324)) / 2, y: (narrow ? 54 + innerHeight * .58 : innerHeight - 40) / 2 }; }
 function tileAt(px, py) {
   const m = middle(), x = (px - m.x) / view.z + view.x, y = (py - m.y) / view.z + view.y;
   let best = null, least = Infinity;
@@ -294,7 +334,7 @@ function select(label, options, value, change) {
 }
 function show() {
   if (!S || !names) return;
-  const door = $("door"); door.style.display = S.taken ? "none" : "grid";
+  const door = $("door"); door.style.display = S.taken ? "none" : "grid"; $("sit").style.display = "";
   if (!S.taken) { const others = S.seats.filter(s => s.who).map(s => s.name); $("about").textContent = (others.length ? `At the table: ${others.join(", ")}.` : "You are the first at the table.") + " A computer plays your seat until you take it."; return; }
   const me = S.seats[S.seat], top = [];
   top.push(el("span", {}, el("b", {}, "Turn " + S.turn)));
@@ -302,14 +342,16 @@ function show() {
     top.push(el("span", {}, `${S.gold} gold `, el("span", { class: S.net < 0 ? "bad" : "dim" }, `${S.net < 0 ? "" : "+"}${S.net}`)));
     top.push(el("span", {}, `${names.a[S.tech] || "No research"} `, el("span", { class: "dim" }, S.techTurns ? `in ${many(S.techTurns)}` : "")));
   }
-  top.push(el("span", { class: "grow" }));
-  if (S.due !== 65535) top.push(el("span", { id: "due", class: "dim" }));
-  top.push(button(me.ready ? "Waiting" : "End turn", () => ready(), { class: me.ready ? "on" : "main", disabled: !!S.result }));
-  $("top").replaceChildren(...top);
+  const end = [];
+  if (S.due !== 65535) end.push(el("span", { id: "due" }));
+  end.push(button(me.ready ? "Waiting" : "End turn", () => ready(), { class: me.ready ? "on" : "main", disabled: !!S.result }));
+  $("top").replaceChildren(...top); $("end").replaceChildren(...end);
 
-  const side = $("side"), scroll = side.scrollTop, parts = [], u = unit(), active = document.activeElement;
+  const side = $("side"), scroll = side.scrollTop, narrow = innerWidth <= 900, card = [], parts = [], u = unit(), active = document.activeElement;
   if (active && active.tagName === "SELECT" && side.contains(active)) { paint(); return; } // do not close what is open
   const section = (title, ...kids) => parts.push(el("section", {}, el("h2", {}, title), ...kids));
+  const below = narrow ? section : (title, ...kids) => card.push(el("h2", {}, title), ...kids);
+  const level = (part, sort) => { const i = el("i"); i.style.width = Math.round(100 * Math.min(1, Math.max(0, part))) + "%"; return el("div", { class: "bar " + sort }, i); };
   if (S.result) section(S.result);
   if (!S.alive) { section("Your nation has fallen", el("p", { class: "dim" }, "You can still watch the news here.")); }
   else {
@@ -321,6 +363,7 @@ function show() {
       const turns = c.idle ? null : c.shields > 0 ? Math.max(1, Math.ceil((c.cost - c.stored) / c.shields)) : null;
       section(`${town.name}, size ${town.size}`,
         el("div", { class: "dim" }, `Food ${c.food}/${c.box} (${c.grows >= 0 ? "+" : ""}${c.grows}), shields +${c.shields}, trade ${c.trade}`),
+        level(c.food / c.box, ""), c.idle ? null : level(c.stored / c.cost, "make"),
         el("div", { class: "row" }, el("span", {}, c.idle ? "Nothing to build. Choose:" : `Builds ${p.name}, ${c.stored}/${c.cost}${turns ? `, ${turns} turn${turns > 1 ? "s" : ""}` : ""}`)),
         el("div", { class: "row" }, select("Build", c.choices.map(o => { const t = thing(o); return [o.unit + ":" + o.item, `${t.name} (${o.unit ? `${t.a}.${t.d}.${t.m}, ` : ""}${t.cost})`]; }), c.unit + ":" + c.item, v => { document.activeElement.blur(); const [k, i] = v.split(":"); act([1, 6], [4, c.id], [1, +k], [2, +i]); }),
           c.hurry > 0 ? button(`Hurry for ${c.hurry} gold`, () => act([1, 7], [4, c.id]), { disabled: c.hurry > S.gold }) : c.hurry < 0 && !c.idle ? button("Hurry with citizens", () => act([1, 7], [4, c.id])) : null),
@@ -330,7 +373,7 @@ function show() {
     }
     if (u) {
       const k = names.u[u.kind], t = tile(u.x, u.y);
-      section(k.name,
+      below(k.name, Land.face(u.kind),
         el("div", { class: "dim" }, `Attack ${k.a}, defence ${k.d}, moves ${k.m}. Health ${u.hp} of ${u.most}. On ${names.t[t[0] - 1]}${t[3] ? " with " + names.r[t[3] - 1] : ""}.`),
         el("div", { class: "row" },
           u.founds ? button("Found a city (B)", () => order(0), { class: "main" }) : null,
@@ -338,7 +381,7 @@ function show() {
           u.busy ? button("Stop", () => order(k.sort === "settler" || k.sort === "worker" ? 3 : 2)) : k.a + k.d > 0 ? button("Fortify (F)", () => order(1)) : null,
           u.moves ? button("Skip (space)", () => { skipped.add(u.id); next(true); }) : null),
         el("div", { class: "dim", style: "margin-top:8px" }, u.moves ? "Tap the map to move or attack." : "It has no moves left this turn."));
-    } else if (!c) section("Nothing waits for an order", el("div", { class: "dim" }, "Tap a city or a unit, or end your turn."));
+    } else if (!c) below("Nothing waits for an order", el("div", { class: "dim" }, "Tap a city or a unit, or end your turn."));
     section("Research", el("div", { class: "row" }, select("Research", S.techs.map(t => [t.id, `${names.a[t.id]}${t.turns ? `, ${many(t.turns)} turns` : ""}`]), S.tech, v => { document.activeElement.blur(); act([1, 8], [2, +v]); })),
       el("div", { class: "row" }, ...[["Science", 0], ["Luxury", 2]].map(([n, i]) => el("label", {}, n + " ", select(n, Array.from({ length: S.most / 10 + 1 }, (_, k) => [k * 10, k * 10 + "%"]), S.rates[i], v => { document.activeElement.blur(); const r = [S.rates[0], S.rates[2]]; r[i ? 1 : 0] = +v; if (r[0] + r[1] > 100) r[i ? 0 : 1] = 100 - v; act([1, 10], [1, r[0]], [1, r[1]]); })))),
       S.governments.length ? el("div", { class: "row" }, el("span", { class: "dim" }, S.government), ...S.governments.filter(x => x.name !== S.government).map(x => button(x.name, () => confirm(`Change to ${x.name}? Anarchy comes first.`) && act([1, 11], [1, x.id])))) : null);
@@ -357,14 +400,19 @@ function show() {
   });
   section("At the table", el("ul", { class: "list" }, ...people));
   section("News", S.news.length ? el("ul", { class: "list" }, ...S.news.slice(0, 15).map(n => el("li", {}, el("span", { class: "dim" }, n.turn + "  "), n.text))) : el("div", { class: "dim" }, "Nothing yet."));
-  side.replaceChildren(...parts); side.scrollTop = scroll; paint(); clock();
+  side.replaceChildren(...parts); $("card").replaceChildren(...card.filter(Boolean)); side.scrollTop = scroll; paint(); clock();
 }
-function clock() { const d = $("due"); if (d && S) d.textContent = (innerWidth > 760 ? "next turn in " : "") + Math.max(0, S.due - Math.floor((Date.now() - S.at) / 1000)) + " s"; }
+function clock() { const d = $("due"); if (d && S) d.textContent = (innerWidth > 900 ? "next turn in " : "") + Math.max(0, S.due - Math.floor((Date.now() - S.at) / 1000)) + " s"; }
 $("door").querySelector("form").onsubmit = e => { e.preventDefault(); act([1, 0], $("name").value); };
 setInterval(clock, 1000);
 (async () => {
   $("say").textContent = "Loading the landscape …"; $("say").style.visibility = "visible";
-  try { await fetchNames(); await look(); $("say").style.visibility = "hidden"; } catch { say("The table cannot be reached."); }
+  // One lost answer among the many pictures is no reason to stay outside.
+  for (;;) {
+    try { await fetchNames(); await look(); break; }
+    catch { $("say").textContent = "The table cannot be reached. Trying again …"; await new Promise(r => setTimeout(r, 2000)); }
+  }
+  $("say").style.visibility = "hidden";
   setInterval(() => { if (!busy) look().catch(() => say("The table cannot be reached.")); }, 1000);
 })();
 </script>

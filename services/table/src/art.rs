@@ -11,10 +11,12 @@ macro_rules! sheets {
 }
 
 const SHEETS: &[(&str, &[u8])] = sheets! {
+    "cities"
     "desert-grass-coast"
     "desert-grass-plains"
     "desert-plains-coast"
     "floodplains"
+    "freeciv/units"
     "grass-coast"
     "hills"
     "hills-forest"
@@ -30,6 +32,7 @@ const SHEETS: &[(&str, &[u8])] = sheets! {
     "mountains-jungle"
     "mountains-snow"
     "ocean"
+    "parchment"
     "plains-grass-coast"
     "river-delta"
     "river-mountain"

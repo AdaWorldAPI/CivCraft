@@ -4,9 +4,10 @@
     python3 scripts/table-figures.py      # needs Pillow, numpy and scipy
 
 A sheet in services/table/art/figures has three columns and two rows of figures without a
-background, or on white. What takes the colour of the nation is painted magenta. Written are two sheets with
-the same cells: figures.webp as they are, with grey in place of magenta, and cloth.webp with only
-that grey. The page lays the colour of the nation over the cloth. figures.txt names the cells.
+background, or on white. What takes the colour of the nation is painted magenta. A sheet
+becomes units-N.webp: above the figures, with grey in place of magenta, and below only that grey.
+The page lays the colour of the nation over it, and fetches a sheet when it first shows one of its
+units. figures.txt says where each unit is. N counts the sheets, so a new one goes to the end.
 A sheet of resources has six columns and four rows; resources.webp and resources.txt come from it.
 The icons of the panels are such a sheet, too. Leaders are square portraits with a background, six
 to a sheet; leaders.webp and leaders.txt come from them.
@@ -38,11 +39,11 @@ RESOURCES = {
 LEADERS = {"leaders-1": ["Caesar", "Cleopatra", "Alexander", "Hammurabi", "Xerxes", "Hannibal"]}
 # The page knows what they are, in this order.
 ICONS = ["icons-1"]
-CELL, ACROSS = 192, 8
+CELL, ACROSS = 384, 8
 # So many pixels of a sheet are one of a cell: a standing figure is as high in all of them.
-SHRINK = 2.05
+SHRINK = 1.025
 # The feet stand so far above the lower edge of a cell.
-FEET = 18
+FEET = 36
 # The brightest magenta is as bright as the colour of the nation itself.
 BRIGHT = 0.80
 
@@ -139,25 +140,21 @@ def portraits(to):
 
 def main():
     to = Path(__file__).resolve().parent.parent / "services/table/art"
-    names = [name for units in SHEETS.values() for name in units]
-    size = (ACROSS * CELL, -(-len(names) // ACROSS) * CELL)
-    figures, cloths = Image.new("RGBA", size), Image.new("RGBA", size)
-    at = 0
-    for sheet in SHEETS:
+    lines = []
+    for n, (sheet, names) in enumerate(SHEETS.items()):
         pixels = clear(np.array(Image.open(to / f"figures/{sheet}.webp").convert("RGBA")))
-        scale = pixels.shape[0] / 1024 * SHRINK
-        for i in range(6):
-            cut = figure(pixels, i % 3, i // 3)
+        columns = round(pixels.shape[1] / pixels.shape[0] * 2)
+        whole = Image.new("RGBA", (len(names) * CELL, 2 * CELL))
+        for i, name in enumerate(names):
+            cut = figure(pixels, i % columns, i // columns, columns)
             h, w = cut.shape[:2]
-            shrink = max(scale, w / (CELL - 4), h / (CELL - FEET - 2))
+            shrink = max(pixels.shape[0] / 1024 * SHRINK, w / (CELL - 4), h / (CELL - FEET - 2))
             size = (round(w / shrink), round(h / shrink))
-            place = (at % ACROSS * CELL + (CELL - size[0]) // 2, at // ACROSS * CELL + CELL - FEET - size[1])
-            for image, whole in zip(split(cut), (figures, cloths)):
-                whole.paste(small(image, size), place)
-            at += 1
-    figures.save(to / "figures.webp", quality=90, method=6)
-    cloths.save(to / "cloth.webp", quality=90, method=6)
-    (to / "figures.txt").write_text("".join(f"{name}\n" for name in names))
+            for row, image in enumerate(split(cut)):
+                whole.paste(small(image, size), (i * CELL + (CELL - size[0]) // 2, (row + 1) * CELL - FEET - size[1]))
+            lines.append(f"{name}\t{n}\t{i}\n")
+        whole.save(to / f"units-{n}.webp", quality=88, method=6)
+    (to / "figures.txt").write_text("".join(lines))
     grid(to, RESOURCES, 128, "resources")
     things = [name for sheet in RESOURCES.values() for name in sheet]
     (to / "resources.txt").write_text("".join(f"{name}\n" for name in things))

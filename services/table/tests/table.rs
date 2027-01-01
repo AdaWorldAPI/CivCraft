@@ -282,14 +282,17 @@ fn every_sheet_of_the_page_is_there() {
         "cities",
         "parchment",
         "freeciv/units",
-        "figures",
-        "cloth",
         "resources",
         "icons",
         "leaders",
     ]) {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
+    }
+    // And the sheet of every unit of our own.
+    for line in include_str!("../art/figures.txt").lines() {
+        let sheet = line.split('\t').nth(1).unwrap();
+        assert!(art::sheet(&format!("/art/units-{sheet}.webp")).is_some());
     }
     assert!(art::sheet("/art/../Cargo.webp").is_none());
 }

@@ -43,7 +43,7 @@ const Book = (() => {
   }
   const state = id => S.known.has(id) ? "known" : S.tech === id ? "now" : S.techs.some(t => t.id === id) ? "open" : S.path.includes(id) ? "way" : "";
 
-  const face = (kind, size) => { const f = Land.face(kind), d = el("span", { class: "small-face" }); d.style.width = size + "px"; d.style.height = size * .75 + "px"; f.style.transform = `scale(${size / 128})`; d.append(f); return d; };
+  const face = (kind, size) => { const f = Land.face(kind, colorOf(S.seat)), d = el("span", { class: "small-face" }); d.style.width = size + "px"; d.style.height = size * .75 + "px"; f.style.transform = `scale(${size / 128})`; d.append(f); return d; };
   const link = (kind, id, label, ...more) => el("button", { class: "link", type: "button", onclick: () => open(kind, id) }, ...more, label);
   const tech = id => link("t", id, b.t.get(id).name);
   const list = (title, items) => items.length ? [el("h3", {}, title), el("div", { class: "links" }, ...items)] : [];
@@ -67,7 +67,7 @@ const Book = (() => {
     }
     if (kind === "u") {
       const u = b.u.get(id), n = names.u[id];
-      return [el("h2", {}, n.name), Land.face(id), u.text ? el("p", {}, u.text) : null, numbers(["Attack", n.a], ["Defence", n.d], ["Moves", n.m], ["Cost", `${n.cost} shields`], ["Needs", u.needs], ["Only for", u.whose]),
+      return [el("h2", {}, n.name), Land.face(id, colorOf(S.seat)), u.text ? el("p", {}, u.text) : null, numbers(["Attack", n.a], ["Defence", n.d], ["Moves", n.m], ["Cost", `${n.cost} shields`], ["Needs", u.needs], ["Only for", u.whose]),
         ...list("Comes with", u.tech === null ? [] : [tech(u.tech)]), ...list("Becomes later", u.next === null ? [] : [unitLink(b.u.get(u.next))])];
     }
     if (kind === "b") {

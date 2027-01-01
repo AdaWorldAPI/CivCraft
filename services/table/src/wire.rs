@@ -215,7 +215,7 @@ fn job(kind: WorkKind) -> &'static str {
 /// The version of the sheets and the names behind the numbers, for the page to fetch once: a
 /// line for each thing, a letter
 /// for what it is in front, parts separated by tabs. Advances and resources tell their number,
-/// the others count from 0.
+/// the others count from 0. A resource we have drawn tells its cell on the sheet.
 #[must_use]
 pub fn names() -> String {
     let mut lines = format!("v\t{:016x}\n", crate::art::version());
@@ -249,6 +249,12 @@ pub fn names() -> String {
         let (a, d, m) = (s.attack, s.defense, s.moves);
         lines += &format!("u\t{}\t{}\t{a}\t{d}\t{m}\t{sort}\n", kind.name(), s.cost);
     }
+    // Where the units that we have drawn ourselves stand on their sheet.
+    for (cell, name) in include_str!("../art/figures.txt").lines().enumerate() {
+        if let Some(kind) = UnitKind::all().position(|k| k.name() == name) {
+            lines += &format!("f\t{kind}\t{cell}\n");
+        }
+    }
     for building in Building::all() {
         let data = building.data();
         lines += &format!("b\t{}\t{}\n", data.name, data.cost);
@@ -259,7 +265,10 @@ pub fn names() -> String {
     let all = Terrain::ALL.iter().flat_map(|t| t.resource_options());
     let all: std::collections::BTreeMap<usize, _> = all.map(|&r| (r as usize, r)).collect();
     for (number, resource) in all {
-        lines += &format!("r\t{number}\t{}\n", resource.name());
+        let mut drawn = include_str!("../art/resources.txt").lines();
+        let cell = drawn.position(|name| name == resource.name());
+        let cell = cell.map_or(String::new(), |c| format!("\t{c}"));
+        lines += &format!("r\t{number}\t{}{cell}\n", resource.name());
     }
     lines
 }

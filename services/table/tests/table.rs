@@ -278,10 +278,15 @@ fn every_sheet_of_the_page_is_there() {
     let names = [list, ground].map(|l| l.split('"').skip(1).step_by(2));
     let names: Vec<&str> = names.into_iter().flatten().collect();
     assert_eq!(names.len(), 32);
-    for name in names
-        .into_iter()
-        .chain(["cities", "parchment", "freeciv/units"])
-    {
+    for name in names.into_iter().chain([
+        "cities",
+        "parchment",
+        "freeciv/units",
+        "figures",
+        "cloth",
+        "resources",
+        "icons",
+    ]) {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
     }
@@ -290,7 +295,7 @@ fn every_sheet_of_the_page_is_there() {
 
 #[test]
 fn the_book_has_a_page_for_everything_and_leads_from_one_to_the_next() {
-    use civcraft_table::book::{book, fact};
+    use civcraft_table::book::book;
     let lines: Vec<Vec<&str>> = book().lines().map(|l| l.split('\t').collect()).collect();
     let of = |kind: &'static str| lines.iter().filter(move |l| l[0] == kind);
     let fields = [
@@ -316,20 +321,20 @@ fn the_book_has_a_page_for_everything_and_leads_from_one_to_the_next() {
     for b in of("b").chain(of("g")) {
         assert!(!b.last().unwrap().is_empty(), "nothing is said about {b:?}");
     }
-    assert!(fact("b", "Temple").contains("one unhappy citizen"));
-    assert_eq!(fact("b", "No such thing"), "");
-    // Each text belongs to something: a name that changes would leave its text behind.
-    let names = civcraft_table::wire::names();
-    for line in include_str!("../src/facts.tsv").lines() {
-        let (kind, rest) = line.split_once('\t').unwrap();
-        let name = rest.split('\t').next().unwrap();
-        let there = match kind {
-            "b" => names.contains(&format!("b\t{name}\t")),
-            "a" => of("t").any(|t| t[2] == name),
-            _ => of("g").any(|g| g[1] == name),
-        };
-        assert!(there, "{line}");
+    let temple = of("b").find(|b| b.last().unwrap().contains("one unhappy citizen"));
+    assert!(temple.is_some());
+}
+
+/// `UPDATE_PAGES=1 cargo test` writes it anew.
+#[test]
+fn the_page_of_the_advances_is_up_to_date() {
+    let page = civcraft_table::book::advances_page();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/ADVANCES.md");
+    if std::env::var_os("UPDATE_PAGES").is_some() {
+        std::fs::write(path, &page).unwrap();
     }
+    let kept = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(kept == page, "docs/ADVANCES.md is old: UPDATE_PAGES=1");
 }
 
 #[test]
@@ -340,6 +345,13 @@ fn every_unit_has_its_picture() {
     let units = names.lines().filter_map(|l| l.strip_prefix("u\t"));
     let units: Vec<&str> = units.filter_map(|l| l.split('\t').next()).collect();
     assert_eq!(pictures, units);
+    let own = include_str!("../art/figures.txt");
+    let placed = names.lines().filter(|l| l.starts_with("f\t")).count();
+    assert_eq!(
+        placed,
+        own.lines().count(),
+        "a figure of a unit there is not"
+    );
 }
 
 #[test]

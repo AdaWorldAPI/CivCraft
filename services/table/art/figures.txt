@@ -1,0 +1,12 @@
+Settler
+Worker
+Scout
+Warrior
+Archer
+Spearman
+Hoplite
+Swordsman
+Legionary
+Horseman
+Chariot
+Catapult

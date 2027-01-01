@@ -1,27 +1,16 @@
 //! The book of the game: what every advance, unit, building, government and resource is, and what
 //! leads to it. It is the same for everybody, so a page asks for it once.
 //!
-//! What is needed for what comes from the rules themselves. `facts.tsv` says in words of our own
-//! what a building or government does, as the program does it: a kind, a name and a text.
+//! Everything comes from the rules: what is needed for what from `rules::tree`, and what a thing
+//! does from the values in `rules::effects`, which a program reasons over and which say their own
+//! sentence here.
 
+use civcraft_rules::rules::effects::{building_effects, government_words, tech_effects, words};
 use civcraft_rules::rules::native::{NativeUnit, governments, units};
-use civcraft_rules::rules::{Genus, Requirement};
+use civcraft_rules::rules::{Genus, Requirement, TechEra};
 use civcraft_sim::agent_api::{Building, Tech, Terrain, UnitKind};
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
-
-const FACTS: &str = include_str!("facts.tsv");
-
-/// What is known of `name` beyond the numbers, or nothing.
-#[must_use]
-pub fn fact(kind: &str, name: &str) -> &'static str {
-    let mut lines = FACTS.lines().map(|l| l.splitn(3, '\t'));
-    let found = lines.find_map(|mut l| {
-        let text = l.next() == Some(kind) && l.next() == Some(name);
-        text.then(|| l.next()).flatten()
-    });
-    found.unwrap_or("")
-}
 
 fn needs(requirements: &[(Requirement, bool)]) -> String {
     let building = |index: usize| {
@@ -108,6 +97,52 @@ pub fn book() -> &'static str {
     BOOK.get_or_init(write)
 }
 
+/// The tree of advances as a page of Mermaid diagrams, one for each age: `docs/ADVANCES.md`.
+///
+/// An arrow goes from what is needed to what it leads to. Dashed are the advances that the next
+/// age does not ask for.
+#[must_use]
+pub fn advances_page() -> String {
+    let all: Vec<Tech> = Tech::all()
+        .filter(|t| t.is_researchable_advance())
+        .collect();
+    let mut page = String::from(
+        "# The advances\n\nMade from the rules by `book::advances_page`, and a test compares it. \
+         An arrow goes from what is\nneeded to what it leads to. The next age asks for everything \
+         but the dashed ones.\n",
+    );
+    for age in TechEra::ALL {
+        page += &format!("\n## {}\n\n```mermaid\nflowchart LR\n", age.name());
+        let here: Vec<Tech> = all.iter().copied().filter(|t| t.era() == age).collect();
+        for t in &here {
+            let gives = Building::all().filter(|b| {
+                let needs = b.data().requirements.iter();
+                needs.clone().any(|(n, _)| *n == Requirement::Tech(t.0))
+            });
+            let units = UnitKind::all().filter(|k| k.is_common() && k.required_tech() == Some(*t));
+            let gives = gives
+                .map(|b| b.data().name)
+                .chain(units.map(UnitKind::name));
+            let gives = gives.collect::<Vec<_>>().join(", ");
+            let more = if gives.is_empty() { "" } else { "<br>" };
+            page += &format!("    t{}[\"<b>{}</b>{more}{gives}\"]\n", t.0, t.name());
+        }
+        for t in &here {
+            for from in t.prerequisites() {
+                page += &format!("    t{} --> t{}\n", from.0, t.0);
+            }
+        }
+        let extra = here.iter().filter(|t| t.optional_for_era());
+        let extra: Vec<String> = extra.map(|t| format!("t{}", t.0)).collect();
+        if !extra.is_empty() && age != TechEra::Modern {
+            page += "    classDef extra stroke-dasharray: 5 4\n";
+            page += &format!("    class {} extra\n", extra.join(","));
+        }
+        page += "```\n";
+    }
+    page
+}
+
 fn write() -> String {
     let mut lines = String::new();
     let number = |tech: Option<Tech>| tech.map_or_else(String::new, |t| t.0.to_string());
@@ -120,7 +155,7 @@ fn write() -> String {
             t.era().index(),
             u8::from(t.is_required_for_era()),
             before.join(","),
-            fact("a", t.name()),
+            words(tech_effects(t)),
         );
     }
     let all: BTreeMap<&str, &NativeUnit> =
@@ -168,11 +203,11 @@ fn write() -> String {
             data.culture_per_turn,
             needs(data.requirements),
             advance(data.obsolete).unwrap_or_default(),
-            fact("b", data.name),
+            words(building_effects(b)),
         );
     }
     for g in &governments().governments {
-        let (name, text) = (&g.name, fact("g", &g.name));
+        let (name, text) = (&g.name, government_words(g));
         lines += &format!("g\t{name}\t{}\t{text}\n", number(g.technology));
     }
     let all = Terrain::ALL.iter().flat_map(|t| t.resource_options());

@@ -11,6 +11,7 @@ macro_rules! sheets {
 }
 
 const SHEETS: &[(&str, &[u8])] = sheets! {
+    "cities"
     "desert-grass-coast"
     "desert-grass-plains"
     "desert-plains-coast"
@@ -30,6 +31,7 @@ const SHEETS: &[(&str, &[u8])] = sheets! {
     "mountains-jungle"
     "mountains-snow"
     "ocean"
+    "parchment"
     "plains-grass-coast"
     "river-delta"
     "river-mountain"

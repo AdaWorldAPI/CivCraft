@@ -81,6 +81,7 @@ version = "0.1.0"
 dependencies = [
  "civcraft-agents",
  "civcraft-mapgen",
+ "civcraft-rules",
  "civcraft-sim",
  "getrandom",
  "serde_json",

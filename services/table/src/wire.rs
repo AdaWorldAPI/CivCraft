@@ -219,6 +219,10 @@ fn job(kind: WorkKind) -> &'static str {
 #[must_use]
 pub fn names() -> String {
     let mut lines = format!("v\t{:016x}\n", crate::art::version());
+    // What the cities of a nation look like.
+    for nation in civcraft_rules::rules::civilizations::all() {
+        lines += &format!("c\t{}\t{}\n", nation.name, nation.culture_group_index);
+    }
     for t in Terrain::ALL {
         lines += &format!("t\t{}\n", t.name());
     }

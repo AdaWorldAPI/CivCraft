@@ -278,7 +278,7 @@ fn every_sheet_of_the_page_is_there() {
     let names = [list, ground].map(|l| l.split('"').skip(1).step_by(2));
     let names: Vec<&str> = names.into_iter().flatten().collect();
     assert_eq!(names.len(), 32);
-    for name in names {
+    for name in names.into_iter().chain(["cities", "parchment"]) {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
     }

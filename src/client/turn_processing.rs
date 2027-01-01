@@ -217,6 +217,7 @@ impl Game {
         self.queue_city_notices(&before, &after);
         self.queue_wonder_splashes();
         self.tell_ada(&before, &after);
+        self.remember_game();
         self.presentation.ceremonies.city_states = Some(after);
         self.queue_turn_prompts(researching_before);
         let built = self.sim.take_built_units();

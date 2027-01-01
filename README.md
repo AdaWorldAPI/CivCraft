@@ -102,6 +102,7 @@ Allow a few minutes for the first launch. Choose your world, civilization and op
 - **Fullscreen** — Run `cargo play --fullscreen`. On macOS, press Control–Command–F to switch modes while playing.
 - **Sonata AI (experimental)** — Run `cargo play --ai sonata` to play new games against Sonata instead of the classic AI. Saved games keep the AI they started with.
 - **Autosave** — Run `cargo play --autosave true` to save after every turn. Autosave is off by default.
+- **Players** — Click the card in the corner of the title screen to play as yourself. Each player has their own saves, settings and list of games, in `players/NAME`. There is no password. Without a profile everything stays beside the program.
 - **Older campaigns** — Keep a backup before saving in a newer version. Check [save compatibility](docs/SAVE_COMPATIBILITY.md) if you have trouble loading a campaign.
 
 ## Known limitations

@@ -28,6 +28,12 @@ pub(crate) enum UiAction {
     /// Opens Ada's page, or closes her words.
     TalkToAda,
     DismissAda,
+    /// On the screen of players, which only the title screen opens.
+    PlayersPick(usize),
+    PlayersNew,
+    PlayersNobody,
+    PlayersMore,
+    PlayersClose,
     ToggleMenu,
     Preference(preferences_screen::Change),
     /// O keeps the changes, X undoes them.
@@ -448,6 +454,11 @@ impl Game {
             // Menus, preferences, saves, and the city governor.
             // `perform_action` unpacks a choice before it gets here.
             UiAction::BlockMapClick | UiAction::Choice { .. } => {}
+            UiAction::PlayersPick(_)
+            | UiAction::PlayersNew
+            | UiAction::PlayersNobody
+            | UiAction::PlayersMore
+            | UiAction::PlayersClose => {}
             UiAction::DismissIntro => self.screens.overlay.close(Overlay::Intro),
             UiAction::TalkToAda => self.talk_to_ada(),
             UiAction::DismissAda => self.dismiss_ada(),

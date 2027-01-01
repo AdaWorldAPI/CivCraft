@@ -12,6 +12,7 @@ use super::*;
 pub(in crate::client) mod main_menu;
 pub(in crate::client) mod new_game;
 pub(in crate::client) mod new_game_art;
+pub(in crate::client) mod players;
 pub(in crate::client) mod preferences_screen;
 pub(in crate::client) mod saves;
 pub(in crate::client) mod title_screen;

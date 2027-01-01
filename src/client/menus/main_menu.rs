@@ -356,14 +356,14 @@ impl Game {
             "{} of the {}, {}",
             summary.leader, summary.noun, summary.date
         );
-        let dir = std::path::Path::new(SAVE_DIR);
-        self.shell.save_dialog = Some(SaveDialog::saving(dir, offered));
+        let dir = self.shell.player.path(SAVE_DIR);
+        self.shell.save_dialog = Some(SaveDialog::saving(&dir, offered));
         self.screens.overlay = Overlay::Saves;
     }
 
     pub(in crate::client) fn open_load_dialog(&mut self) {
-        let dir = std::path::Path::new(SAVE_DIR);
-        self.shell.save_dialog = Some(SaveDialog::loading(dir));
+        let dir = self.shell.player.path(SAVE_DIR);
+        self.shell.save_dialog = Some(SaveDialog::loading(&dir));
         self.screens.overlay = Overlay::Saves;
     }
 
@@ -380,8 +380,8 @@ impl Game {
         self.screens.overlay.close(Overlay::Saves);
         match outcome {
             Outcome::Save(path) => {
-                let saved =
-                    std::fs::create_dir_all(SAVE_DIR).and_then(|()| self.sim.save_campaign(&path));
+                let saved = std::fs::create_dir_all(self.shell.player.path(SAVE_DIR))
+                    .and_then(|()| self.sim.save_campaign(&path));
                 match saved {
                     Ok(()) => self.notify("Campaign saved."),
                     Err(error) => self.notify_important(format!("Save failed. {error}")),
@@ -399,7 +399,9 @@ impl Game {
     pub(crate) fn replace_campaign(&mut self, next: Self) {
         let preferences = self.shell.preferences;
         let ada = self.shell.ada.for_another_game();
+        let player = std::mem::take(&mut self.shell.player);
         *self = next;
+        self.shell.player = player;
         self.shell.preferences = preferences;
         self.shell.ada = ada;
     }

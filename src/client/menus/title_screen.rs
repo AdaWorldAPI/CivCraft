@@ -3,13 +3,16 @@
 use super::asset_error::AssetResult;
 use super::main_menu::MenuArt;
 use super::new_game::NewGame;
+use super::players::{Player, PlayersScreen};
 use super::presentation::screen_sounds::click_sound;
 use super::saves::{Outcome, SAVE_DIR, SaveDialog, has_saves};
 use super::{
     AssetContext, BLACK, Color, EffectsPlayer, KeyCode, MouseButton, MusicPlayer, Preferences,
     Rect, Texture2D, UiAction, Vec2, WHITE, clear_background, draw_circle, draw_text,
-    is_key_pressed, is_mouse_button_down, is_mouse_button_pressed, next_frame, ui_pointer, vec2,
+    is_key_pressed, is_mouse_button_down, is_mouse_button_pressed, measure_cached, next_frame,
+    screen_width, ui_pointer, vec2,
 };
+use crate::client::hud::draw_hud_card;
 use crate::client::ui::{SCREEN_SIZE, screen_origin, sprite};
 
 const BUTTON: f32 = 39.0;
@@ -134,6 +137,24 @@ fn draw(
     controls
 }
 
+/// Who plays, in the corner. A click on it shows everybody.
+fn draw_player(player: &Player, mouse: Vec2) -> Rect {
+    let words = match player.name() {
+        Some(name) => format!("Player: {name}"),
+        None => "Save a player profile".to_owned(),
+    };
+    let width = measure_cached(&words, 20).width + 28.0;
+    let card = Rect::new(screen_width() - width - 14.0, 14.0, width, 34.0);
+    draw_hud_card(card);
+    let color = match (card.contains(mouse), player.name()) {
+        (true, _) => WHITE,
+        (false, Some(_)) => super::players::SAVED,
+        (false, None) => super::players::RECOMMENDED,
+    };
+    draw_text(&words, card.x + 14.0, card.y + 23.0, 20.0, color);
+    card
+}
+
 /// Writes the screen to `dir/title-screen.png`, for `--ui-review`. It comes
 /// before any game, so it is not one of the scenes a game steps through.
 #[cfg(any(test, feature = "ui-review"))]
@@ -156,6 +177,7 @@ pub(crate) async fn title_screen(
     context: &AssetContext,
     seed: u64,
     preferences: &mut Preferences,
+    player: &mut Player,
     music: &mut MusicPlayer,
     sounds: &mut EffectsPlayer,
 ) -> AssetResult<TitleChoice> {
@@ -166,8 +188,10 @@ pub(crate) async fn title_screen(
     )?;
     // The list of saved games, while it is up.
     let mut loading: Option<SaveDialog> = None;
-    let last_world = NewGame::load(std::path::Path::new(crate::paths::LAST_WORLD_PATH));
-    let mut saves_present = has_saves();
+    let mut last_world = NewGame::load(&player.path(crate::paths::LAST_WORLD_PATH));
+    let mut saves_present = has_saves(&player.path(SAVE_DIR));
+    // Who plays here, while that is up.
+    let mut players: Option<PlayersScreen> = None;
     // What X goes back to, while the Preferences screen is up.
     let mut before = None;
     // Whether the Map Scroll Speed list is open.
@@ -181,11 +205,40 @@ pub(crate) async fn title_screen(
         let origin = screen_origin();
         let mouse = ui_pointer();
         let controls = draw(&art, origin, mouse, saves_present, last_world.is_some());
+        let player_card = draw_player(player, mouse);
         if !trouble.is_empty() {
             draw_text(&trouble, origin.x + 20.0, origin.y + 758.0, 18.0, WHITE);
         }
         let clicked = is_mouse_button_pressed(MouseButton::Left);
         let escape = is_key_pressed(KeyCode::Escape);
+        if let Some(screen) = players.as_mut() {
+            let controls = screen.draw(player);
+            let action = screen.read_keys().or_else(|| {
+                controls
+                    .into_iter()
+                    .rev()
+                    .find(|(rect, _)| clicked && rect.contains(mouse))
+                    .map(|(_, action)| action)
+            });
+            let before = player.clone();
+            if action.is_some_and(|action| screen.apply(&action, player)) {
+                players = None;
+            }
+            if *player != before {
+                // A new player starts with the settings on the screen; one who was here
+                // before finds their own.
+                let path = player.path(crate::paths::PREFERENCES_PATH);
+                if path.exists() || player.name().is_none() {
+                    *preferences = Preferences::load(&path);
+                } else if let Err(error) = preferences.save(&path) {
+                    trouble = format!("Could not save preferences. {error}");
+                }
+                last_world = NewGame::load(&player.path(crate::paths::LAST_WORLD_PATH));
+                saves_present = has_saves(&player.path(SAVE_DIR));
+            }
+            next_frame().await;
+            continue;
+        }
         if let Some(dialog) = loading.as_mut() {
             let controls = dialog.draw(&menu);
             let action = dialog.read_keys().or_else(|| {
@@ -204,7 +257,7 @@ pub(crate) async fn title_screen(
                 Outcome::Load(simulation) => return Ok(TitleChoice::Load(simulation)),
                 Outcome::Close => {
                     loading = None;
-                    saves_present = has_saves();
+                    saves_present = has_saves(&player.path(SAVE_DIR));
                 }
                 Outcome::Stay | Outcome::Save(_) => {}
             }
@@ -245,11 +298,15 @@ pub(crate) async fn title_screen(
             }
             if before.is_none()
                 && *preferences != kept
-                && let Err(error) =
-                    preferences.save(std::path::Path::new(crate::paths::PREFERENCES_PATH))
+                && let Err(error) = preferences.save(&player.path(crate::paths::PREFERENCES_PATH))
             {
                 trouble = format!("Could not save preferences. {error}");
             }
+            next_frame().await;
+            continue;
+        }
+        if clicked && player_card.contains(mouse) {
+            players = Some(PlayersScreen::open(player));
             next_frame().await;
             continue;
         }
@@ -265,7 +322,7 @@ pub(crate) async fn title_screen(
         next_frame().await;
         match picked {
             Some(Entry::PlayLastWorld) => {
-                if let Some(chosen) = last_world {
+                if let Some(chosen) = last_world.take() {
                     return Ok(TitleChoice::New(chosen));
                 }
             }
@@ -283,7 +340,7 @@ pub(crate) async fn title_screen(
                 return Ok(TitleChoice::New(super::new_game::quick_start(seed)));
             }
             Some(Entry::LoadGame) => {
-                loading = Some(SaveDialog::loading(std::path::Path::new(SAVE_DIR)));
+                loading = Some(SaveDialog::loading(&player.path(SAVE_DIR)));
             }
             Some(Entry::Preferences) => before = Some(*preferences),
             Some(Entry::Exit) => return Ok(TitleChoice::Exit),

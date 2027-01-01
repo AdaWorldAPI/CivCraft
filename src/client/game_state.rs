@@ -23,6 +23,7 @@ pub(crate) struct Shell {
     pub(super) toast: Toast,
     /// The client's own messages, kept out of the campaign's notifications.
     pub(super) notices: ClientNotices,
+    pub(crate) ada: super::Ada,
 }
 
 impl Shell {
@@ -37,6 +38,7 @@ impl Shell {
             save_dialog: None,
             toast: Toast::starting_after(last_notification_id),
             notices: ClientNotices::default(),
+            ada: Default::default(),
         }
     }
 }

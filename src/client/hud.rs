@@ -140,6 +140,7 @@ impl Game {
             draw_text(&clipped, rect.x + 8.0, rect.y + 16.0, 15.0, WHITE);
             actions.push((rect, UiAction::BlockMapClick));
         }
+        self.draw_ada(MESSAGE_TOP + 29.0, actions);
     }
 }
 

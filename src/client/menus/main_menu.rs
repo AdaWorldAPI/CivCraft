@@ -398,8 +398,10 @@ impl Game {
 
     pub(crate) fn replace_campaign(&mut self, next: Self) {
         let preferences = self.shell.preferences;
+        let ada = self.shell.ada.for_another_game();
         *self = next;
         self.shell.preferences = preferences;
+        self.shell.ada = ada;
     }
 
     /// Keys while the menu is open.

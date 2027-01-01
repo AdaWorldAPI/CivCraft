@@ -25,6 +25,9 @@ pub(crate) enum UiAction {
         accept: Box<UiAction>,
     },
     DismissIntro,
+    /// Opens Ada's page, or closes her words.
+    TalkToAda,
+    DismissAda,
     ToggleMenu,
     Preference(preferences_screen::Change),
     /// O keeps the changes, X undoes them.
@@ -446,6 +449,8 @@ impl Game {
             // `perform_action` unpacks a choice before it gets here.
             UiAction::BlockMapClick | UiAction::Choice { .. } => {}
             UiAction::DismissIntro => self.screens.overlay.close(Overlay::Intro),
+            UiAction::TalkToAda => self.talk_to_ada(),
+            UiAction::DismissAda => self.dismiss_ada(),
             UiAction::ToggleMenu => {
                 self.screens.overlay.toggle(Overlay::Menu);
                 self.shell.menu_page = MenuPage::Main;

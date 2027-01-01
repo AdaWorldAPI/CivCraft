@@ -221,7 +221,8 @@ pub fn names() -> String {
     let mut lines = format!("v\t{:016x}\n", crate::art::version());
     // What the cities of a nation look like.
     for nation in civcraft_rules::rules::civilizations::all() {
-        lines += &format!("c\t{}\t{}\n", nation.name, nation.culture_group_index);
+        let (name, noun) = (&nation.name, &nation.noun);
+        lines += &format!("c\t{name}\t{}\t{noun}\n", nation.culture_group_index);
     }
     for t in Terrain::ALL {
         lines += &format!("t\t{}\n", t.name());
@@ -482,6 +483,16 @@ fn seen(
     for t in choices {
         w.u16(t.0);
         w.u16(turns(t));
+    }
+    // What lies between now and the goal, and everything that is known.
+    let goal = view.research_goal();
+    let path = goal.map_or_else(Default::default, |g| view.research_path(g));
+    let known: Vec<Tech> = Tech::all().filter(|&t| view.knows_advance(t)).collect();
+    for list in [&path[..], &known[..]] {
+        w.u16(list.len());
+        for t in list {
+            w.u16(t.0);
+        }
     }
     let pending = view.pending();
     let captured = pending.iter().find_map(|p| match p {

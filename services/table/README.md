@@ -47,6 +47,11 @@ picks the piece for each tile by the desktop's rules. `scripts/table-cities.py` 
 of the five culture groups in three sizes, a village and a mine, and renders them with Blender
 (about seven minutes); `scripts/table-parchment.py` makes the parchment of the panels.
 
+The book ([`book.rs`](src/book.rs), [`book.js`](src/book.js)) is the tree of advances with a page
+for every advance, unit, building and government. Costs and needs come from the rules;
+[`facts.tsv`](src/facts.tsv) says in our own words what each thing does, checked against the code.
+A far advance can be made the goal, and the game finds the way.
+
 The key of a seat stands behind the `#` of its link and then in a header, so it is in no
 address. The link of the first seat is printed at the start and so is in the log: whoever can
 read the log can play it.

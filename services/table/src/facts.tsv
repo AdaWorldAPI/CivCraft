@@ -1,0 +1,113 @@
+b	Airport	New aircraft start as veterans and aircraft here repair fully in one turn. Moves units and trade by air between Airports.
+b	Aqueduct	Lets a city without fresh water grow beyond size 6.
+b	Bank	+50% tax gold in the city.
+b	Barracks	New land units start as veterans, and land units resting here heal fully in one turn.
+b	Cathedral	Makes three unhappy citizens content.
+b	City Walls	+50% defense while the city has size 6 or less. Land guns must destroy the walls before they can hit anything else.
+b	Coastal Defense	Ships must destroy it before they can hit anything else in the city. It also shoots at enemy ships passing by.
+b	Courthouse	The city loses fewer shields and less commerce to waste and corruption.
+b	Factory	+50% shields in the city.
+b	Granary	After growing, the city keeps half of its food box, so it grows again sooner.
+b	Harbor	+1 food on water tiles. New ships are veterans, ships here repair fully in one turn, and trade can go by sea.
+b	Hydro Plant	+50% shields in a city with a Factory. Only one power plant counts per city.
+b	Library	+50% science in the city.
+b	Marketplace	+50% tax gold in the city. From your third luxury on, luxuries make more citizens happy.
+b	Mass Transit	However big the city is, its people cause at most 1 pollution point.
+b	Mfg. Plant	+50% more shields in a city that has a Factory.
+b	Nuclear Plant	+100% shields in a city with a Factory. If the city riots, it has a 10% chance each turn of melting down.
+b	Offshore Platform	+1 shield on every water tile the city works.
+b	Palace	Marks your capital, which loses nothing to corruption. Cities far from it lose more.
+b	Police Station	Less waste and corruption. In wartime, one fewer citizen per four in the city is unhappy about the war.
+b	Power Plant	+50% shields in a city with a Factory. Only one power plant counts per city.
+b	Recycling Center	All the buildings of the city together cause at most 1 pollution point.
+b	Research Lab	+50% science in the city.
+b	SAM Battery	Shoots at half of the aircraft that bomb the city, but at only 5% of stealth aircraft.
+b	SDI Defense	Stops three out of four nuclear attacks on your land, cities and units.
+b	Solar Plant	+50% shields in a city with a Factory. Only one power plant counts per city.
+b	Stock Exchange	+50% tax gold in the city.
+b	Temple	Makes one unhappy citizen content.
+b	University	+50% science in the city.
+b	Apollo Program	Lets your cities build the ten spaceship parts.
+b	A.Smith's Trading Co.	Pays the upkeep of your Marketplaces, Banks, Stock Exchanges, Harbors, Airports and Commercial Docks.
+b	Colossus	+1 commerce on each worked tile of its city that already makes commerce.
+b	Copernicus' Observatory	+100% science in its city.
+b	Cure For Cancer	Makes one unhappy citizen content in each of your cities.
+b	Great Library	Gives you every technology you could research now that two civilizations you have met already know.
+b	Great Wall	Acts as City Walls in your towns on its continent. +100% combat strength against barbarians.
+b	Hanging Gardens	Makes one unhappy citizen content in each of your cities, and three in its own city.
+b	Hoover Dam	Acts as a Hydro Plant in your cities on its continent: +50% shields where there is a Factory but no power plant.
+b	Isaac Newton's College	+100% science in its city.
+b	J.S. Bach's Cathedral	Makes two unhappy citizens content in each of your cities on its continent.
+b	Leonardo's Workshop	Upgrading your units costs half as much gold.
+b	Lighthouse	Your ships move 1 farther. Early ships are safe on sea tiles, and Harbors can trade across them.
+b	Magellan's Expedition	All your ships move 1 farther each turn. This does not add to the Lighthouse.
+b	Manhattan Project	Lets every civilization in the world build nuclear weapons.
+b	Mausoleum of Mausolos	Makes three unhappy citizens content in its city.
+b	Statue of Zeus	Gives you a free Ancient Cavalry every 5 turns while its city is connected to Ivory.
+b	Temple of Artemis	Acts as a Temple in each of your cities on its continent: one unhappy citizen becomes content.
+b	Pyramids	Acts as a Granary in each of your cities on its continent.
+b	Internet	Acts as a Research Lab in each of your cities on its continent: +50% science.
+b	Shakespeare's Theater	Makes eight unhappy citizens content in its city, which can grow beyond size 12 without a Hospital.
+b	Sun Tzu's War Academy	Acts as Barracks in each of your cities on its continent: veteran land units and full healing.
+b	United Nations	Its owner can call a vote every 11 turns. Whoever gets more than half of the votes wins the game.
+b	Wealth	Turns shields into gold: 1 gold for 4 shields, or for 2 shields once you know Economics.
+b	Colosseum	Makes two unhappy citizens content.
+b	Hospital	Lets the city grow beyond size 12.
+b	Longevity	Your cities grow by two citizens at a time instead of one.
+b	Oracle	Each of your Temples makes one more unhappy citizen content.
+b	Theory of Evolution	Gives you two free technologies at once.
+b	Universal Suffrage	In each of your cities, one fewer citizen is unhappy about a war.
+b	SETI Program	+100% science in its city.
+b	Forbidden Palace	Works like a second Palace: much less corruption in its city and in cities near it.
+b	Heroic Epic	Elite units earn Great Leaders more often: 1 in 12 wins when attacking instead of 1 in 16.
+b	Iron Works	+100% shields in its city.
+b	Military Academy	Its city can build Armies without a Great Leader. Your Armies also fight a little better.
+b	Pentagon	Your Armies can hold four units instead of three.
+b	Wall Street	Each turn pays you 5% of the gold you have saved, up to 50 gold.
+b	Intelligence Agency	Lets you plant spies in other civilizations and send them on secret missions.
+b	Battlefield Medicine	Your units can heal even in enemy land.
+b	Sistine Chapel	Each of your Cathedrals makes three more unhappy citizens content.
+b	Knights Templar	Gives you a free Crusader every 5 turns.
+b	Secret Police HQ	Under Communism, all your cities lose less to corruption, and its own city loses much less.
+b	SS Thrusters	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Engine	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Docking Bay	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Cockpit	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Fuel Cells	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Life Support System	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Stasis Chamber	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Storage/Supply	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Planetary Party Lounge	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	SS Exterior Casing	One of ten spaceship parts. With all ten you can launch and win; losing your capital destroys them.
+b	Civil Defense	+50% defense for the city, whatever its size. City Walls do not add to it.
+b	Commercial Dock	+1 commerce on each worked water tile that already makes commerce.
+g	Anarchy	No hurrying, no science, no culture, and all shields and commerce are lost. Workers are half as fast. All units are free.
+g	Despotism	Hurry with citizens. Tiles making 3 or more of a thing give 1 less. High corruption, no war weariness, 4 free units per city.
+g	Monarchy	Hurry with gold. Medium corruption and no war weariness. Up to 3 units keep order in a city; 2, 4 or 8 free units by city size.
+g	Communism	Hurry with citizens. Corruption is shared by all cities, no war weariness. Up to 4 units keep order; 6 free units per city.
+g	Republic	Hurry with gold. +1 commerce on tiles that make some. Low corruption, some war weariness. Extra units cost 2 gold each.
+g	Democracy	Hurry with gold. +1 commerce on tiles that make some. Lowest corruption, workers 50% faster, but high war weariness, no free units.
+g	Fascism	Hurry with citizens. Workers are twice as fast. Low corruption, no war weariness. Your cities lose citizens when you adopt it.
+g	Feudalism	Hurry with citizens. Medium corruption, some war weariness. Towns support 5 free units, big cities fewer; extra ones cost 3 gold.
+a	Masonry	Workers can build Outposts, which watch the land around them.
+a	Writing	Lets you open embassies, look into foreign cities and agree on military alliances.
+a	Philosophy	The first civilization in the world to research it gets a free technology.
+a	Map Making	Lets you agree on a Right of Passage, so units may cross each other's land.
+a	Construction	Workers and Crusaders can build Fortresses and strengthen them with Barricades.
+a	Engineering	Roads get bridges, so a river no longer slows units on a road. Workers can plant forests.
+a	Printing Press	Lets you introduce civilizations to each other as part of a deal.
+a	Astronomy	Early ships are safe on sea tiles, and Harbors can trade across sea tiles.
+a	Economics	Wealth pays twice as much: 1 gold for 2 shields instead of 4.
+a	Navigation	Ships are safe on the ocean and Harbors can trade across it. Lets you trade maps.
+a	Magnetism	Ships are safe on the ocean, and Harbors can trade across it.
+a	Nationalism	Lets you draft citizens from cities of size 7 or more, mobilize for war, use policemen, and sign defense pacts and embargoes.
+a	Steam Power	Workers can build railroads if you have Iron and Coal. Irrigated tiles with a railroad give 1 more food.
+a	Electricity	Workers can irrigate without fresh water nearby.
+a	Sanitation	Flood plains no longer make your citizens and units sick.
+a	Espionage	With an Intelligence Agency you can plant spies and send them on secret missions.
+a	Replaceable Parts	Your Workers work twice as fast. Citizens can become civil engineers.
+a	Flight	Workers can build Airfields.
+a	Advanced Flight	Workers can build Radar Towers: +25% in fights within two tiles of one.
+a	Recycling	When you sell a building, a quarter of its shield cost goes into what the city is building.
+a	Satellites	Shows you the whole map.
+a	Smart Weapons	Stealth aircraft and the F-15 can do precision bombing of cities.

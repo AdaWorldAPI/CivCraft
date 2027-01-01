@@ -50,7 +50,28 @@ input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radiu
 #door form { position: static; width: min(420px, 100%); display: grid; gap: 14px; padding: 26px 28px 28px }
 #door h1 { margin: 0; font: 600 34px/1 var(--titles); color: #4a2b0d }
 #sit { display: grid; gap: 14px }
+#book { display: none; inset: 8px; flex-direction: column; gap: 10px; padding: 14px 16px; z-index: 1 }
+#book .tabs { margin: 0 } #book .tabs .grow { flex: 1 } #book .tabs button { font-family: var(--titles); font-size: 16px }
+#book .pages { flex: 1; display: flex; gap: 14px; min-height: 0 }
+#book .left { flex: 1; overflow: auto; border: 1px solid var(--line); border-radius: 5px; background: #fff6dc4d }
+#book .right { width: 330px; overflow: auto; padding-right: 6px } #book .right h2 { font-size: 25px }
+#book h3 { font: 600 16px/1.2 var(--titles); color: #4a2b0d; margin: 16px 0 5px } #book p { margin: 6px 0 }
+#book .right .face { margin: 0 }
+#book dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 10px 0 } #book dt { color: var(--dim) } #book dd { margin: 0 }
+.links { display: flex; flex-wrap: wrap; gap: 5px } .shelf { padding: 4px 14px 14px }
+.link { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 3px 10px }
+.small-face { display: inline-block; overflow: hidden; flex: none } .small-face .face { margin: 0; float: none; transform-origin: 0 0 }
+.tree { position: relative } .tree svg { position: absolute; inset: 0 } .tree path { fill: none; stroke: #9c855a; stroke-width: 1.6 } .tree path.done { stroke: #64803f; stroke-width: 2.4 } .tree path.lit { stroke: #a93826; stroke-width: 3 }
+.advance { position: absolute; width: 176px; height: 58px; padding: 6px 8px; text-align: left; overflow: hidden; display: block }
+.advance b, .advance span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 122px } .advance b { font: 600 15px/1.25 var(--titles); max-width: none } .advance > span:not(.small-face) { font-size: 12px; color: var(--dim) }
+.advance .small-face { position: absolute; right: 2px; bottom: 2px }
+.advance { color: #75603c } .advance.known, .advance.now, .advance.open, .advance.way, .advance.chosen { color: var(--ink) }
+.what { margin: 5px 0 9px } .what .dim { margin-top: 2px; font-size: 14px }
+.advance.known { background: linear-gradient(#dfe5bb, #b9c98b); border-color: #64803f } .advance.open { background: linear-gradient(#fffbe8, #f3dfa6); border-color: #b98420; box-shadow: 0 0 0 1px #b98420 }
+.advance.now { background: linear-gradient(#fbe3c8, #efb98d); border-color: #a93826; box-shadow: 0 0 0 2px #a93826 } .advance.way { border: 2px dashed #a93826 } .advance.chosen { outline: 3px solid #4a2b0d; outline-offset: 1px }
+.advance i { position: absolute; right: 4px; top: 4px; min-width: 19px; border-radius: 10px; background: #a93826; color: #fff; font: 600 12px/19px system-ui; text-align: center }
 @media (max-width: 900px) {
+  #book { inset: 6px; padding: 10px } #book .pages { flex-direction: column } #book .right { width: auto; flex: 0 0 44% } #book .tabs { flex-wrap: nowrap; overflow-x: auto; flex: none } #book .tabs button { white-space: nowrap; flex: none } #book .tabs .main { order: -1 }
   #top { right: 12px; gap: 12px; padding: 6px 14px; white-space: nowrap; font-size: 14px }
   #top span { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1 }
   #top > span:first-child, #top > span:nth-child(2) { flex-shrink: 0 }
@@ -67,6 +88,7 @@ input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radiu
 <div id="card" class="paper"></div>
 <div id="small" class="paper" style="visibility:hidden"><canvas id="world" aria-label="The whole map"></canvas></div>
 <div id="end"></div>
+<div id="book" class="paper" role="dialog" aria-label="The book of advances, units and buildings"></div>
 <div id="say" role="status"></div>
 <div id="door"><form class="paper">
   <h1>CivCraft</h1>
@@ -77,6 +99,7 @@ input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radiu
   </div>
 </form></div>
 <script src="/land.js"></script>
+<script src="/book.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -149,7 +172,7 @@ function read(buffer) { // the order of `state` in wire.rs
   }));
   s.gold = r.i32(); s.rates = r.many(3, () => r.u8()); s.most = r.u8(); s.net = r.i32();
   s.government = r.text(); s.governments = r.many(r.u8(), () => ({ id: r.u8(), name: r.text() }));
-  s.tech = r.u16(); s.techTurns = r.u16(); s.techs = r.many(r.u16(), () => ({ id: r.u16(), turns: r.u16() }));
+  s.tech = r.u16(); s.techTurns = r.u16(); s.techs = r.many(r.u16(), () => ({ id: r.u16(), turns: r.u16() })); s.path = r.many(r.u16(), r.u16); s.goal = s.path[s.path.length - 1]; s.known = new Set(r.many(r.u16(), r.u16));
   s.captured = r.u32(); s.free = r.many(r.u8(), () => r.u16());
   const towns = new Map(r.many(r.u16(), () => [r.u32(), r.text()]));
   for (const c of s.cities) c.name = towns.get(c.id) || "";
@@ -175,7 +198,7 @@ async function look() {
   show();
 }
 async function fetchNames() {
-  const lists = { t: [], u: [], b: [], a: [], r: [], c: {} }; let version = "";
+  const lists = { t: [], u: [], b: [], a: [], r: [], c: {}, n: {} }; let version = "";
   for (const line of (await (await fetch("/names")).text()).split("\n")) {
     const p = line.split("\t");
     if (p[0] === "v") version = p[1];
@@ -183,8 +206,9 @@ async function fetchNames() {
     else if (p[0] === "u") lists.u.push({ name: p[1], cost: +p[2], a: +p[3], d: +p[4], m: +p[5], sort: p[6] });
     else if (p[0] === "b") lists.b.push({ name: p[1], cost: +p[2] });
     else if (p[0] === "t") lists.t.push(p[1]);
-    else if (p[0] === "c") lists.c[p[1]] = +p[2];
+    else if (p[0] === "c") { lists.c[p[1]] = +p[2]; lists.n[p[1]] = p[3]; }
   }
+  Book.load(await (await fetch("/book")).text());
   await Land.load(version); // once: they stay in the browser
   names = lists;
 }
@@ -313,7 +337,10 @@ function next(move) {
   show();
 }
 onkeydown = e => {
+  if (e.key === "Escape" && Book.isOpen()) return Book.close();
   if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.ctrlKey || e.metaKey || e.altKey || !S || !S.alive) return;
+  if (e.key === "t") return Book.isOpen() ? Book.close() : Book.open();
+  if (Book.isOpen()) return;
   const steps = { 8: [0, -2], 9: [1, -1], 6: [2, 0], 3: [1, 1], 2: [0, 2], 1: [-1, 1], 4: [-2, 0], 7: [-1, -1] }, u = unit();
   const step = steps[e.key];
   if (step && u) { const d = 2 * u.x + (u.y & 1) + step[0], y = u.y + step[1]; let x = (d - (y & 1)) / 2; if (S.wrap) x = (x + S.w) % S.w; if (x >= 0 && x < S.w && y >= 0 && y < S.h) go({ x, y }); }
@@ -366,6 +393,7 @@ function show() {
         level(c.food / c.box, ""), c.idle ? null : level(c.stored / c.cost, "make"),
         el("div", { class: "row" }, el("span", {}, c.idle ? "Nothing to build. Choose:" : `Builds ${p.name}, ${c.stored}/${c.cost}${turns ? `, ${turns} turn${turns > 1 ? "s" : ""}` : ""}`)),
         el("div", { class: "row" }, select("Build", c.choices.map(o => { const t = thing(o); return [o.unit + ":" + o.item, `${t.name} (${o.unit ? `${t.a}.${t.d}.${t.m}, ` : ""}${t.cost})`]; }), c.unit + ":" + c.item, v => { document.activeElement.blur(); const [k, i] = v.split(":"); act([1, 6], [4, c.id], [1, +k], [2, +i]); }),
+          button("?", () => c.unit ? Book.open("u", c.item) : Book.open("b", c.item), { title: "What is this?" }),
           c.hurry > 0 ? button(`Hurry for ${c.hurry} gold`, () => act([1, 7], [4, c.id]), { disabled: c.hurry > S.gold }) : c.hurry < 0 && !c.idle ? button("Hurry with citizens", () => act([1, 7], [4, c.id])) : null),
         c.built.length ? el("div", { class: "dim", style: "margin-top:8px" }, "Has " + c.built.map(b => names.b[b].name).join(", ")) : null,
         at.length ? el("div", { class: "row" }, ...at.map(o => button(names.u[o.kind].name, () => { picked = o.id; city = null; show(); }, { class: o.id === picked ? "on" : "" }))) : null,
@@ -376,13 +404,14 @@ function show() {
       below(k.name, Land.face(u.kind),
         el("div", { class: "dim" }, `Attack ${k.a}, defence ${k.d}, moves ${k.m}. Health ${u.hp} of ${u.most}. On ${names.t[t[0] - 1]}${t[3] ? " with " + names.r[t[3] - 1] : ""}.`),
         el("div", { class: "row" },
+          button("?", () => Book.open("u", u.kind), { title: "What is this?" }),
           u.founds ? button("Found a city (B)", () => order(0), { class: "main" }) : null,
           ...u.jobs.map((j, i) => button(`${j.name} (${j.turns})`, async () => { if (await act([1, 5], [4, u.id], [1, i])) next(true); })),
           u.busy ? button("Stop", () => order(k.sort === "settler" || k.sort === "worker" ? 3 : 2)) : k.a + k.d > 0 ? button("Fortify (F)", () => order(1)) : null,
           u.moves ? button("Skip (space)", () => { skipped.add(u.id); next(true); }) : null),
         el("div", { class: "dim", style: "margin-top:8px" }, u.moves ? "Tap the map to move or attack." : "It has no moves left this turn."));
     } else if (!c) below("Nothing waits for an order", el("div", { class: "dim" }, "Tap a city or a unit, or end your turn."));
-    section("Research", el("div", { class: "row" }, select("Research", S.techs.map(t => [t.id, `${names.a[t.id]}${t.turns ? `, ${many(t.turns)} turns` : ""}`]), S.tech, v => { document.activeElement.blur(); act([1, 8], [2, +v]); })),
+    section("Research", S.path.length > 1 ? el("div", { class: "dim" }, `On the way to ${names.a[S.goal]}, ${S.path.length} advances`) : null, el("div", { class: "row" }, button("Open the tree (T)", () => Book.open(), { class: "main" })), el("div", { class: "row" }, select("Research", S.techs.map(t => [t.id, `${names.a[t.id]}${t.turns ? `, ${many(t.turns)} turns` : ""}`]), S.tech, v => { document.activeElement.blur(); act([1, 8], [2, +v]); })),
       el("div", { class: "row" }, ...[["Science", 0], ["Luxury", 2]].map(([n, i]) => el("label", {}, n + " ", select(n, Array.from({ length: S.most / 10 + 1 }, (_, k) => [k * 10, k * 10 + "%"]), S.rates[i], v => { document.activeElement.blur(); const r = [S.rates[0], S.rates[2]]; r[i ? 1 : 0] = +v; if (r[0] + r[1] > 100) r[i ? 0 : 1] = 100 - v; act([1, 10], [1, r[0]], [1, r[1]]); })))),
       S.governments.length ? el("div", { class: "row" }, el("span", { class: "dim" }, S.government), ...S.governments.filter(x => x.name !== S.government).map(x => button(x.name, () => confirm(`Change to ${x.name}? Anarchy comes first.`) && act([1, 11], [1, x.id])))) : null);
   }
@@ -400,7 +429,7 @@ function show() {
   });
   section("At the table", el("ul", { class: "list" }, ...people));
   section("News", S.news.length ? el("ul", { class: "list" }, ...S.news.slice(0, 15).map(n => el("li", {}, el("span", { class: "dim" }, n.turn + "  "), n.text))) : el("div", { class: "dim" }, "Nothing yet."));
-  side.replaceChildren(...parts); $("card").replaceChildren(...card.filter(Boolean)); side.scrollTop = scroll; paint(); clock();
+  side.replaceChildren(...parts); $("card").replaceChildren(...card.filter(Boolean)); side.scrollTop = scroll; paint(); clock(); Book.show();
 }
 function clock() { const d = $("due"); if (d && S) d.textContent = (innerWidth > 900 ? "next turn in " : "") + Math.max(0, S.due - Math.floor((Date.now() - S.at) / 1000)) + " s"; }
 $("door").querySelector("form").onsubmit = e => { e.preventDefault(); act([1, 0], $("name").value); };

@@ -4,6 +4,7 @@
 //! in the header `x-seat`. So it is in no address and in no log of a server in between.
 
 use crate::art;
+use crate::book;
 use crate::table::{Key, Table};
 use crate::wire::{self, LONGEST_ACT};
 use std::io::Read as _;
@@ -14,6 +15,7 @@ use tiny_http::{Header, Method, Request, Response, Server};
 
 const PAGE: &str = include_str!("page.html");
 const LAND: &str = include_str!("land.js");
+const BOOK: &str = include_str!("book.js");
 /// Requests that are answered at the same time.
 const HANDS: usize = 4;
 const TICK: Duration = Duration::from_millis(250);
@@ -78,7 +80,9 @@ fn reply(shared: &Shared, request: &mut Request) -> Answer {
     match (request.method(), path) {
         (Method::Get, "/") => return answer(200, "text/html; charset=utf-8", PAGE),
         (Method::Get, "/land.js") => return answer(200, "text/javascript; charset=utf-8", LAND),
+        (Method::Get, "/book.js") => return answer(200, "text/javascript; charset=utf-8", BOOK),
         (Method::Get, "/names") => return say(200, &wire::names()),
+        (Method::Get, "/book") => return say(200, book::book()),
         (Method::Get, "/health") => {
             drop(table(shared));
             return say(200, "ok\n");

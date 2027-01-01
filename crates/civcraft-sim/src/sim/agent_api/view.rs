@@ -391,6 +391,12 @@ impl<'a> SeatView<'a> {
         self.sim.has_tech(self.seat, tech)
     }
 
+    /// What the seat is working towards, by its own `Command::Research`.
+    pub fn research_goal(&self) -> Option<Tech> {
+        let goal = self.sim.players[self.seat].research_goal;
+        (goal != Tech::UNSET).then_some(goal)
+    }
+
     /// The seat's science-screen route, including mandatory earlier eras.
     pub fn research_path(&self, goal: Tech) -> std::sync::Arc<[Tech]> {
         let _profile = self.profile();

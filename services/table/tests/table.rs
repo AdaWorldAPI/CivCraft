@@ -289,6 +289,50 @@ fn every_sheet_of_the_page_is_there() {
 }
 
 #[test]
+fn the_book_has_a_page_for_everything_and_leads_from_one_to_the_next() {
+    use civcraft_table::book::{book, fact};
+    let lines: Vec<Vec<&str>> = book().lines().map(|l| l.split('\t').collect()).collect();
+    let of = |kind: &'static str| lines.iter().filter(move |l| l[0] == kind);
+    let fields = [
+        ("t", 7, 83),
+        ("u", 7, 92),
+        ("b", 9, 83),
+        ("g", 4, 8),
+        ("r", 3, 26),
+    ];
+    for (kind, width, count) in fields {
+        assert_eq!(of(kind).count(), count, "{kind}");
+        assert!(of(kind).all(|l| l.len() == width), "{kind}");
+    }
+    let known = |tech: &str| tech.is_empty() || of("t").any(|t| t[1] == tech);
+    assert!(of("t").flat_map(|t| t[5].split(',')).all(known));
+    assert!(
+        of("u")
+            .chain(of("b"))
+            .chain(of("r"))
+            .chain(of("g"))
+            .all(|l| known(l[2]))
+    );
+    for b in of("b").chain(of("g")) {
+        assert!(!b.last().unwrap().is_empty(), "nothing is said about {b:?}");
+    }
+    assert!(fact("b", "Temple").contains("one unhappy citizen"));
+    assert_eq!(fact("b", "No such thing"), "");
+    // Each text belongs to something: a name that changes would leave its text behind.
+    let names = civcraft_table::wire::names();
+    for line in include_str!("../src/facts.tsv").lines() {
+        let (kind, rest) = line.split_once('\t').unwrap();
+        let name = rest.split('\t').next().unwrap();
+        let there = match kind {
+            "b" => names.contains(&format!("b\t{name}\t")),
+            "a" => of("t").any(|t| t[2] == name),
+            _ => of("g").any(|g| g[1] == name),
+        };
+        assert!(there, "{line}");
+    }
+}
+
+#[test]
 fn every_unit_has_its_picture() {
     let pictures = include_str!("../art/freeciv/units.txt").lines();
     let pictures: Vec<&str> = pictures.filter_map(|l| l.split('\t').next()).collect();

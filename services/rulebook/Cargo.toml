@@ -1,0 +1,22 @@
+# CivCraft's rules in lance-graph's cube: for a player who reasons with lance-graph. Needs
+# lance-graph beside CivCraft.
+[package]
+name = "civcraft-rulebook"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+civcraft-rules = { path = "../../crates/civcraft-rules" }
+lance-graph-dt64 = { path = "../../../lance-graph/crates/lance-graph-dt64" }
+lance-graph-xlog = { path = "../../../lance-graph/crates/lance-graph-xlog" }
+
+[patch."https://github.com/AdaWorldAPI/lance-graph"]
+lance-graph-contract = { path = "../../../lance-graph/crates/lance-graph-contract" }
+
+[patch."https://github.com/AdaWorldAPI/ndarray"]
+ndarray = { path = "../../../ndarray" }
+
+[workspace]
+
+[profile.dev]
+opt-level = 2

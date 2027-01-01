@@ -1,0 +1,24 @@
+Horses
+Iron
+Wheat
+Cattle
+Fish
+Game
+Gold
+Gems
+Wine
+Incense
+Ivory
+Silk
+Dyes
+Furs
+Spice
+Sugar
+Tobacco
+Tropical Fruit
+Whales
+Oasis
+Saltpeter
+Coal
+Oil
+Rubber

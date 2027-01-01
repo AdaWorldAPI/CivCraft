@@ -217,6 +217,13 @@ A turn may send at most 10,000 commands (`MAX_COMMANDS_PER_TURN`). A refused
 command costs nothing but the count; Sonata keeps its refusals in its turn
 statistics (`sonata::turn_stats`) to spot loops.
 
+The rules are there to reason over, not only to look up. `view.known_advances()` is a set of bits;
+`tree::missing(known, goal)` is what lies between, `tree::open(known)` what can be researched now,
+and `tree::ways_to(known, What::Science)` every way to more science, the shortest first. What a
+building or advance does is a list of `Effect` values. `facts::facts()` gives the same rules as
+facts of twelve bytes between numbered things, without text, and
+[`services/rulebook`](../services/rulebook/src/lib.rs) puts them into lance-graph's cube.
+
 ## Fog and the boundary
 
 An agent must never read what the seat could not know. Two things enforce the

@@ -278,14 +278,64 @@ fn every_sheet_of_the_page_is_there() {
     let names = [list, ground].map(|l| l.split('"').skip(1).step_by(2));
     let names: Vec<&str> = names.into_iter().flatten().collect();
     assert_eq!(names.len(), 32);
-    for name in names
-        .into_iter()
-        .chain(["cities", "parchment", "freeciv/units"])
-    {
+    for name in names.into_iter().chain([
+        "cities",
+        "parchment",
+        "freeciv/units",
+        "figures",
+        "cloth",
+        "resources",
+        "icons",
+        "leaders",
+    ]) {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
     }
     assert!(art::sheet("/art/../Cargo.webp").is_none());
+}
+
+#[test]
+fn the_book_has_a_page_for_everything_and_leads_from_one_to_the_next() {
+    use civcraft_table::book::book;
+    let lines: Vec<Vec<&str>> = book().lines().map(|l| l.split('\t').collect()).collect();
+    let of = |kind: &'static str| lines.iter().filter(move |l| l[0] == kind);
+    let fields = [
+        ("t", 7, 83),
+        ("u", 7, 92),
+        ("b", 9, 83),
+        ("g", 4, 8),
+        ("r", 3, 26),
+    ];
+    for (kind, width, count) in fields {
+        assert_eq!(of(kind).count(), count, "{kind}");
+        assert!(of(kind).all(|l| l.len() == width), "{kind}");
+    }
+    let known = |tech: &str| tech.is_empty() || of("t").any(|t| t[1] == tech);
+    assert!(of("t").flat_map(|t| t[5].split(',')).all(known));
+    assert!(
+        of("u")
+            .chain(of("b"))
+            .chain(of("r"))
+            .chain(of("g"))
+            .all(|l| known(l[2]))
+    );
+    for b in of("b").chain(of("g")) {
+        assert!(!b.last().unwrap().is_empty(), "nothing is said about {b:?}");
+    }
+    let temple = of("b").find(|b| b.last().unwrap().contains("one unhappy citizen"));
+    assert!(temple.is_some());
+}
+
+/// `UPDATE_PAGES=1 cargo test` writes it anew.
+#[test]
+fn the_page_of_the_advances_is_up_to_date() {
+    let page = civcraft_table::book::advances_page();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/ADVANCES.md");
+    if std::env::var_os("UPDATE_PAGES").is_some() {
+        std::fs::write(path, &page).unwrap();
+    }
+    let kept = std::fs::read_to_string(path).unwrap_or_default();
+    assert!(kept == page, "docs/ADVANCES.md is old: UPDATE_PAGES=1");
 }
 
 #[test]
@@ -296,6 +346,20 @@ fn every_unit_has_its_picture() {
     let units = names.lines().filter_map(|l| l.strip_prefix("u\t"));
     let units: Vec<&str> = units.filter_map(|l| l.split('\t').next()).collect();
     assert_eq!(pictures, units);
+    let own = include_str!("../art/figures.txt");
+    let placed = names.lines().filter(|l| l.starts_with("f\t")).count();
+    assert_eq!(
+        placed,
+        own.lines().count(),
+        "a figure of a unit there is not"
+    );
+}
+
+#[test]
+fn every_portrait_belongs_to_a_nation() {
+    let names = wire::names();
+    let placed = names.lines().filter(|l| l.starts_with("l\t")).count();
+    assert_eq!(placed, include_str!("../art/leaders.txt").lines().count());
 }
 
 #[test]

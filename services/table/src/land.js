@@ -27,7 +27,7 @@ const Land = (() => {
   const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 
   async function load(version) {
-    await Promise.all([...SHEETS, PLACES, UNITS].map(async name => {
+    await Promise.all([...SHEETS, PLACES, UNITS, "figures", "cloth", "resources"].map(async name => {
       const i = new Image(); i.src = `/art/${name}.webp?${version}`; await i.decode(); image[name] = i;
       if (PIXELS.has(name)) { const c = canvas(i.width, i.height), g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(i, 0, 0); pixels[name] = { w: i.width, d: g.getImageData(0, 0, i.width, i.height).data }; }
     }));
@@ -213,8 +213,27 @@ const Land = (() => {
   // twice as large by scripts/table-cities.py, which also says where the middle of the tile is.
   const place = (g, row, col, x, y, s = 1) => g.drawImage(image[PLACES], col * 384, row * 320, 384, 320, x - 96 * s, y - 104 * s, 192 * s, 160 * s);
   const hue = kind => HUES[kind];
-  // A cell of 128 by 96 for each kind of unit, ten in a row.
-  const unit = (g, kind, x, y, w) => g.drawImage(image[UNITS], kind % 10 * 128, Math.floor(kind / 10) * 96, 128, 96, x - w / 2, y - w * 3 / 8, w, w * 3 / 4);
-  const face = kind => { const d = document.createElement("div"); d.className = "face"; d.style.backgroundImage = `url("${image[UNITS].src}")`; d.style.backgroundPosition = `${-(kind % 10) * 128}px ${-Math.floor(kind / 10) * 96}px`; return d; };
-  return { load, prepare, draw, veil, place, unit, face, hue, W, H };
+  // Our own figures have cells of 192, eight in a row, and their cloth is a sheet of its own that takes
+  // the colour of the nation. A unit that has none yet shows one of Freeciv's: 128 by 96, ten in a row.
+  let figures = new Map(); const dyed = new Map();
+  const own = cells => { figures = cells; };
+  function dye(color) {
+    if (!dyed.has(color)) {
+      const cloth = image.cloth, c = canvas(cloth.width, cloth.height), d = c.getContext("2d");
+      d.drawImage(cloth, 0, 0); d.globalCompositeOperation = "multiply"; d.fillStyle = color; d.fillRect(0, 0, c.width, c.height);
+      d.globalCompositeOperation = "destination-in"; d.drawImage(cloth, 0, 0);
+      const all = canvas(cloth.width, cloth.height), a = all.getContext("2d"); a.drawImage(image.figures, 0, 0); a.drawImage(c, 0, 0); dyed.set(color, all);
+    }
+    return dyed.get(color);
+  }
+  // Its feet stand at (x, y); `h` is how high a cell of ours is.
+  function unit(g, kind, color, x, y, h) {
+    const at = figures.get(kind);
+    if (at === undefined) { const w = h * .96; g.drawImage(image[UNITS], kind % 10 * 128, Math.floor(kind / 10) * 96, 128, 96, x - w / 2, y + h * .09 - w * .75, w, w * .75); return; }
+    g.drawImage(dye(color), at % 8 * 192, Math.floor(at / 8) * 192, 192, 192, x - h / 2, y - h * 174 / 192, h, h);
+  }
+  // A resource lies on its tile, 128 a cell and eight in a row.
+  function thing(g, cell, x, y, s) { g.drawImage(image.resources, cell % 8 * 128, Math.floor(cell / 8) * 128, 128, 128, x - s / 2, y - s / 2, s, s); }
+  function face(kind, color) { const c = canvas(256, 192), d = c.getContext("2d"); c.className = "face"; if (figures.has(kind)) unit(d, kind, color, 128, 176, 192); else d.drawImage(image[UNITS], kind % 10 * 128, Math.floor(kind / 10) * 96, 128, 96, 0, 0, 256, 192); return c; }
+  return { load, prepare, draw, veil, place, unit, face, own, thing, hue, W, H };
 })();

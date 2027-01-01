@@ -22,11 +22,14 @@ pub mod native;
 
 // The shared model keeps engine mechanics data separate from Civ III source
 // content; simulation adapters bind source identities to stable wrappers.
+pub mod effects;
 pub mod engine_rules;
+pub mod facts;
 
 pub mod civ3_terrain;
 pub mod policies;
 pub mod seating;
 pub mod technologies;
 pub mod terrain_catalog;
+pub mod tree;
 pub mod unit_capabilities;

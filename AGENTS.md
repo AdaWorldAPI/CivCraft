@@ -46,6 +46,16 @@ and the pinned checkout under `reference/freeciv` for Freeciv comparisons.
 `conquests.biq` is PKWare DCL-compressed; decompress it (the `blast`/explode
 algorithm) before reading its sections.
 
+### Recorded exception: pictures of the browser table (2027-01-01)
+
+The browser table in `services/table` does not take its units, resources,
+icons, leaders and cities from Civ III, as an explicit decision of the owner of
+this fork. It uses pictures of our own, and Freeciv's for units that have none
+yet. The Freeciv pictures stay apart, with their license and artists, in
+[`services/table/art/freeciv`](services/table/art/freeciv/README.md). The
+rules and catalogs of the table are those of the game, and the artwork of the
+desktop game remains Civ III-sourced.
+
 ### Recorded exception: Great Leaders (Civ III)
 
 Leader creation and use follow Civ III, as an explicit project-owner decision:

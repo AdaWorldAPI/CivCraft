@@ -1,0 +1,18 @@
+version = 1
+name = "greedy"
+
+# Keeps fewer soldiers at home.
+[defense]
+calm_exposed_garrison = 1
+front_menaced_extra = 0
+front_warned_extra = 0
+counter_min_odds = 0.5
+
+# Attacks sooner, with less to spare, and goes on for longer when it goes badly.
+[campaign]
+launch_margin = 1.0
+muster_wait = 1
+abort_loss_share = 0.8
+hold_share = 0.3
+strike_min_cities = 2
+strike_city_share = 0.5

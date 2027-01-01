@@ -2,9 +2,9 @@
 //! it needs to ask well. Sonata's tactics carry the orders out: an order can
 //! raise a garrison and lend one spare soldier, never skip a legal check.
 
-use super::constants::{K_CAPITAL, K_SIZE};
-use super::{Memory, campaigns, geometry::Grid, memory::Role};
-use civcraft_sim::agent_api::{Building, CityId, SeatView, UnitId, UnitKind};
+use super::constants::{K_CAPITAL, K_SIZE, THREAT_AGGRESSION, THREAT_TURNS};
+use super::{Memory, campaigns, defense, geometry::Grid, memory::Role, plans};
+use civcraft_sim::agent_api::{Building, CityId, Production, SeatView, UnitId, UnitKind};
 use serde::{Deserialize, Serialize};
 
 type Tile = (i32, i32);
@@ -51,6 +51,60 @@ pub(crate) fn spare(view: &SeatView<'_>, notes: &[u8]) -> Vec<(UnitId, UnitKind,
         })
         .map(|u| (u.id, u.kind, (u.x, u.y)))
         .collect()
+}
+
+/// From so many turns before an attack on Sonata answers it.
+pub(crate) const WARNED: u32 = THREAT_TURNS as u32;
+
+/// What Sonata does for a city by itself, for a forecast of an attack on it.
+pub(crate) struct Garrison {
+    /// The defenders it wants there now, without a guard order and with one.
+    pub wants: [usize; 2],
+    /// How much heavier than its chance to win it counts an attacker.
+    pub weight: f64,
+    /// What the city trains first and then, and how many it can hurry.
+    pub trains: [UnitKind; 2],
+    pub hurried: usize,
+}
+
+pub(crate) fn garrison(
+    view: &SeatView<'_>,
+    notes: &[u8],
+    city: CityId,
+    rival: usize,
+) -> Option<Garrison> {
+    let mut memory = Memory::read(notes);
+    let cities = view.cities();
+    let at = cities.iter().position(|c| c.id == city)?;
+    let town = &cities[at];
+    let best = plans::best_defender(town)?;
+    let wants = [None, Some((town.x, town.y))].map(|guard| {
+        memory.orders.guard = guard;
+        defense::assess(view, &memory, &cities)[at].need
+    });
+    Some(Garrison {
+        wants,
+        weight: 1. + THREAT_AGGRESSION * defense::aggression(view, &memory.rivals, rival),
+        trains: match town.production {
+            Production::Unit(kind) if defense::city_defender(kind) => [kind, best],
+            _ => [best; 2],
+        },
+        hurried: defense::hurried(view, town, best),
+    })
+}
+
+/// How many defenders a city with `have` still asks for when `attackers` are
+/// in reach, each of whom beats its best defender with the chance `beaten`.
+/// One that lacks too many gives up, unless they attack on the next move.
+pub(crate) fn short(
+    g: &Garrison,
+    attackers: usize,
+    beaten: f64,
+    have: usize,
+    imminent: bool,
+) -> bool {
+    let need = defense::defenders_needed(attackers as f64 * beaten * g.weight, 1);
+    have < need && (imminent || need - have <= super::constants::RUSH_MAX_GAP)
 }
 
 /// A tile beside `target` that we may stand on without trespassing, the

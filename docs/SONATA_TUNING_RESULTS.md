@@ -833,6 +833,27 @@ cities, despite Portugal holding 33. In the matched all-Classic game the
 Romans finished second on 970 points. Sumeria won on score with 1,653
 at the 540-turn limit.
 
+## A greedy character (2027-01-01)
+
+[`greedy.toml`](../data/agents/sonata/greedy.toml) is meant as a character for an
+opponent and not as an improvement: fewer soldiers at home, attacks without a margin,
+and more losses before it gives up. 48 worlds (seeds 94001–94048, tiny, 200 turns) were
+played twice with `sonata-director` on every seat, once with this profile on one of
+them. The seat changes with the seed. Ranges are 95%, over worlds.
+
+| In the seat that changed | Normal | Greedy | Difference |
+| --- | ---: | ---: | --- |
+| Units at the end | 55.1 | 46.4 | −8.8 (−13.2 to −4.7) |
+| Wars with other nations | 0.77 | 1.08 | +0.31 (+0.06 to +0.56) |
+| Cities taken | 0.04 | 0.27 | +0.23 (+0.06 to +0.42) |
+| Cities lost to conquest | 0.23 | 0.29 | +0.06 (−0.08 to +0.23) |
+| Shields of enemy units destroyed | 613 | 847 | +234 (+72 to +404) |
+| Score | 340.5 | 338.2 | −2.4 (−18.9 to +12.9) |
+| Highest score of the four | 21% | 27% | +6 points (−4 to +17) |
+
+It plays differently and is not clearly weaker or stronger. It is no easier opponent,
+then. All four seats are computers here; a person may punish the thin garrisons.
+
 ## Priorities for the next iteration
 
 1. **Measure relief timing.** Use 71007 after 160 turns and 73020

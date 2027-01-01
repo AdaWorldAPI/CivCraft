@@ -34,10 +34,11 @@ use super::Actor;
 use super::campaigns::{direction, should_attack, value_self};
 use super::constants::{
     AGGRESSION_EXPANSIONIST, AGGRESSION_MILITARISTIC, AGGRESSION_RELIGIOUS, AGGRESSIVE_AT,
-    COUNTER_KEEP, COUNTER_TRIES, FRONT_WAR_SAFE_RATIO, HOLD_DISTANCE, K_CAPITAL, K_SIZE,
-    MAX_RETIRES_PER_TURN, MAX_UPGRADES_PER_TURN, MIN_GARRISON, MIN_GARRISON_EXPOSED,
-    POP_RUSH_MIN_SIZE, PREPARE_SWITCH_SHIELDS, PRIOR_BASE, RECALL_MARGIN, RUSH_MAX_GAP,
-    RUSH_RESERVE_GOLD, THREAT_AGGRESSION, THREAT_SEARCH_FACTOR, THREAT_TURNS, UNIT_CARRY_TURNS,
+    COUNTER_KEEP, COUNTER_TRIES, FRONT_WAR_SAFE_RATIO, HOLD_DISTANCE, HURRY_GOLD_PER_SHIELD,
+    K_CAPITAL, K_SIZE, MAX_RETIRES_PER_TURN, MAX_UPGRADES_PER_TURN, MIN_GARRISON,
+    MIN_GARRISON_EXPOSED, POP_RUSH_MIN_SIZE, PREPARE_SWITCH_SHIELDS, PRIOR_BASE, RECALL_MARGIN,
+    RUSH_MAX_GAP, RUSH_RESERVE_GOLD, THREAT_AGGRESSION, THREAT_SEARCH_FACTOR, THREAT_TURNS,
+    UNIT_CARRY_TURNS,
 };
 use super::diplomacy::warned;
 use super::economy::{self, Ledger};
@@ -900,6 +901,20 @@ fn pop_rush(government: Government) -> bool {
         Government::FEUDALISM,
     ]
     .contains(&government)
+}
+
+/// About how many defenders of this `kind` the city can still hurry: for gold
+/// while the reserve lasts, or for a citizen each down to size 1.
+pub(crate) fn hurried(view: &SeatView<'_>, city: &OwnCity, kind: UnitKind) -> usize {
+    let government = view.government();
+    if gold_rush(government) {
+        let price = (HURRY_GOLD_PER_SHIELD * kind.stats().cost).max(1);
+        ((view.treasury() - RUSH_RESERVE_GOLD) / price).max(0) as usize
+    } else if pop_rush(government) {
+        (city.size - 1).max(0) as usize
+    } else {
+        0
+    }
 }
 
 /// Whether one more unit's gold upkeep fits in E9's spare gold, or the

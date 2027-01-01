@@ -245,6 +245,42 @@ defender by itself once war breaks out, and the forecast does not know that. Wit
 defenders already there it promises 0.20 on average, but the order then changed none
 of 1,152 pairs.
 
+**The forecast, corrected (2027-01-01).** That reason is right, though no soldier
+marches there. Of the 0.40 promised, the order is worth 0.22, the city gets 0.16
+without it, and 0.02 is error:
+
+- Once war is on, Sonata hurries defenders in the city by itself, with the order and
+  without it.
+- The order asks for two defenders. Where two stand, or Sonata already wants as many
+  because of the units in sight, it changes nothing. A further defender would still
+  help: a battle removes one defender, and the next one meets the next attacker.
+
+The forecast now counts both. It also lets whoever wins strike again on the next turn,
+keeps wounds, and heals the city's defenders by one a turn. None of its numbers is
+fitted to the results. Gain of the guard, promised and real, and the mean error:
+
+| Positions | Before | Now | Real | Error before | Error now |
+| --- | --- | --- | --- | --- | --- |
+| Twelve with one defender | 0.40 | 0.13 | 0.22 | 0.19 | 0.09 |
+| Twelve with two | 0.20 | 0.00 | 0.00 | 0.20 | 0.00 |
+| Six unused, a city of size 1 that cannot hurry | 0.44 | 0.35 | 0.41 | 0.06 | 0.05 |
+| Six unused, a Warrior as defender | not measured | 0.21 | 0.31 | not measured | 0.16 |
+
+It now ranks the first twelve (correlation 0.77, before 0.19), but promises too little.
+Two cases stay poor. Horsemen: it sees no use in the order, which is worth 0.06 to 0.28,
+because what Sonata wants falls again when they go out of sight. And a Warrior: the
+city replaces it by itself before the attack, which the forecast does not foresee. The
+unused positions are 64 pairs each.
+
+In three whole games (seeds 92001–92003, 120 turns) `sonata-weigh` played exactly as
+before: it found no guard worth its cost with either forecast. The results of whole
+games above are from the old one.
+
+For comparison, [Freeciv](https://github.com/freeciv/freeciv/blob/main/ai/default/daimilitary.c)
+adds up the defence of all units in a city and compares the square of the sum with the
+square of the danger, so a second defender counts in full. That is a weight for what to
+build and not a chance to hold. There, too, the units of a city fall one at a time.
+
 **Opponents.** In the staged scenario the attacker follows a script and never reacts.
 In whole games a computer nation follows fixed rules, applied anew to the real state,
 the garrison included. It does not foresee our policy. Handing the attackers to those

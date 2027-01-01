@@ -17,6 +17,12 @@ landscape is CivCraft's own tileset, and the page draws cities and units itself.
 | `TABLE_SAVE` | a file to go on from after a restart; the seats are kept beside it | not kept |
 | `TABLE_ADDRESS` | the address in front of the link that is printed | `http://localhost:PORT` |
 
+## On a server
+
+[`Dockerfile`](Dockerfile) makes it a service; build it from the top folder. With a volume at
+`/data` the game and the seats outlast a restart, and the links stay the same. On Railway the
+printed link has the public address. `/health` says whether it runs.
+
 ## How it goes
 
 - Everybody moves at the same time. The next turn begins when all who are there have ended
@@ -52,4 +58,3 @@ read the log can play it.
 - News about what happened to others, and seeing the computers move.
 - Pictures of cities, units and resources. The desktop takes them from Civilization III.
 - Ada. See Linear EXO-684.
-- A table on the web: the service that runs there is still [`civcraft`](../civcraft).

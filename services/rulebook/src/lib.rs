@@ -2,7 +2,8 @@
 //!
 //! [`facts`](civcraft_rules::rules::facts) gives every thing of the rules an address of two bytes.
 //! Here each kind is a tile and each number a place in it, so an address is a coordinate of the
-//! cube as it stands, and nothing is translated. Questions about the way from here to there are
+//! cube as it stands. Only an effect together with what it is about, such as training ships, has no
+//! address of its own. Each of these gets a place in one more tile. Questions about the way from here to there are
 //! lance-graph's own: a walk along one relation, held inside a set.
 
 use civcraft_rules::rules::facts::{Address, Fact, Kind, Relation, facts};
@@ -14,6 +15,8 @@ use lance_graph_dt64::dr::{LocalMap, MapTable, TileId, Width};
 use lance_graph_xlog::cube::{Cube, CubeRefusal, RelId, SetExpr, SetId};
 
 const SIDE: usize = 256;
+/// The tile of the effects, each with what it is about.
+const MEANINGS: u8 = Kind::LAST + 1;
 
 fn id(at: Address) -> u32 {
     u32::from(at.0) << 8 | u32::from(at.1)
@@ -28,6 +31,13 @@ pub struct Rulebook {
     /// A set of its own for each advance and each effect, by address. So a question is put
     /// together from sets that are there, and the cube does not grow with every one.
     alone: HashMap<Address, SetId>,
+    /// Where an effect with this code has its place.
+    meanings: HashMap<(u8, u8), Address>,
+}
+
+/// An effect and what it is about, as in [`What::code`].
+const fn meaning(fact: &Fact) -> (u8, u8) {
+    (fact.to.1, fact.about.1)
 }
 
 impl Rulebook {
@@ -35,7 +45,7 @@ impl Rulebook {
     /// lance-graph refuses the relations, which no rules of this game have caused yet.
     pub fn open() -> Result<Self, CubeRefusal> {
         let facts = facts();
-        let tiles: Vec<TileId> = (0..=Kind::LAST).map(TileId::from).collect();
+        let tiles: Vec<TileId> = (0..=MEANINGS).map(TileId::from).collect();
         let mut table = MapTable::new(1, 1);
         let maps = tiles.iter().map(|&tile| {
             let places = (0..=u8::MAX).map(|n| id(Address(tile as u8, n)).into());
@@ -44,11 +54,21 @@ impl Rulebook {
             (tile, Some(map))
         });
         table.advance(1, 1, maps.collect());
+        let mut meanings = HashMap::new();
+        for fact in facts.iter().filter(|f| f.relation == Relation::Does) {
+            let next = u8::try_from(meanings.len()).expect("fewer effects than places");
+            let place = meanings.entry(meaning(fact));
+            place.or_insert(Address(MEANINGS, next));
+        }
+        let to = |f: &Fact| match f.relation {
+            Relation::Does => meanings[&meaning(f)],
+            _ => f.to,
+        };
         let relations: Vec<Vec<(u32, u32)>> = Relation::ALL
             .iter()
             .map(|r| {
                 let of = facts.iter().filter(|f| f.relation == *r);
-                let mut pairs: Vec<_> = of.map(|f| (id(f.from), id(f.to))).collect();
+                let mut pairs: Vec<_> = of.map(|f| (id(f.from), id(to(f)))).collect();
                 pairs.sort_unstable();
                 pairs.dedup();
                 pairs
@@ -62,8 +82,7 @@ impl Rulebook {
         let nothing = cube.add_set(&table, &[])?;
         let mut alone = HashMap::new();
         let advances = Tech::all().filter(|t| t.is_researchable_advance());
-        let effects = facts.iter().filter(|f| f.relation == Relation::Does);
-        for at in advances.map(Address::of).chain(effects.map(|f| f.to)) {
+        for at in advances.map(Address::of).chain(meanings.values().copied()) {
             if let Entry::Vacant(free) = alone.entry(at) {
                 free.insert(cube.add_set(&table, &[id(at)])?);
             }
@@ -75,6 +94,7 @@ impl Rulebook {
             every_advance,
             nothing,
             alone,
+            meanings,
         })
     }
 
@@ -123,10 +143,7 @@ impl Rulebook {
     /// # Errors
     /// The cube refuses the question.
     pub fn brings(&self, what: What) -> Result<Advances, CubeRefusal> {
-        let effect = self.set(std::iter::once(Address::new(
-            Kind::Effect,
-            usize::from(what.code().0),
-        )));
+        let effect = self.set(self.meanings.get(&what.code()).copied().into_iter());
         let column = |r: Relation, n: u8| SetExpr::column(Self::relation(r), n);
         // Each walk is one step: its steps may only land on what stands on the other side, and
         // nothing there leads on.
@@ -152,7 +169,8 @@ impl Rulebook {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use civcraft_rules::rules::tree;
+    use civcraft_rules::rules::effects::{building_effects, tech_effects};
+    use civcraft_rules::rules::{Building, tree};
 
     fn all() -> impl Iterator<Item = Tech> {
         Tech::all().filter(|t| t.is_researchable_advance())
@@ -181,21 +199,26 @@ mod tests {
         assert!(asked > 1000, "these were no questions");
     }
 
+    /// Every effect there is, and with what it is about: who trains ships trains no aircraft.
     #[test]
-    fn lance_graph_finds_what_brings_more_science() {
+    fn lance_graph_finds_what_brings_each_effect_and_no_other() {
         let book = Rulebook::open().unwrap();
-        let found = book.brings(What::Science).unwrap();
-        // The bits also count the Internet, which only stands for a Research Lab.
-        let ways = tree::ways_to(Advances::NONE, What::Science);
-        let own = ways.iter().filter(|w| {
-            let does = w
-                .building
-                .map(civcraft_rules::rules::effects::building_effects);
-            does.is_some_and(|all| all.iter().any(|e| e.what == What::Science))
-        });
-        let own: Advances = own.map(|w| w.tech).collect();
-        assert_eq!(found, own);
-        assert!(found.len() >= 5);
-        assert!(book.brings(What::SeesWorld).unwrap().len() == 1);
+        let of_buildings = Building::all().flat_map(building_effects);
+        let effects: Vec<What> = of_buildings
+            .chain(all().flat_map(tech_effects))
+            .map(|e| e.what)
+            .collect();
+        assert!(effects.len() > 100);
+        for what in effects {
+            // The bits also count a wonder that stands for a building; the relation does not.
+            let ways = tree::ways_to(Advances::NONE, what).into_iter();
+            let own = ways.filter(|w| {
+                w.building
+                    .is_none_or(|b| building_effects(b).iter().any(|e| e.what == what))
+            });
+            let own: Advances = own.map(|w| w.tech).collect();
+            assert_eq!(book.brings(what).unwrap(), own, "{what:?}");
+        }
+        assert!(book.brings(What::Science).unwrap().len() >= 5);
     }
 }

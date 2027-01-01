@@ -200,8 +200,8 @@ pub fn ways_to(known: Advances, what: What) -> Vec<Way> {
         };
         for effect in building_effects(building) {
             let found = match effect.what {
-                What::ActsAs(other) => building_effects(other).iter().find(|o| o.what == what),
                 own if own == what => Some(effect),
+                What::ActsAs(other) => building_effects(other).iter().find(|o| o.what == what),
                 _ => None,
             };
             if let Some(found) = found {

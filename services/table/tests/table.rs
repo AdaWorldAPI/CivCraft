@@ -258,6 +258,34 @@ fn a_saved_table_goes_on_with_the_same_seats() {
 }
 
 #[test]
+fn every_sheet_of_the_page_is_there() {
+    use civcraft_table::art;
+    let page = include_str!("../src/land.js");
+    let list = page
+        .split("const SHEETS = [")
+        .nth(1)
+        .unwrap()
+        .split("];")
+        .next()
+        .unwrap();
+    let ground = page
+        .split("const LAND = [")
+        .nth(1)
+        .unwrap()
+        .split("];")
+        .next()
+        .unwrap();
+    let names = [list, ground].map(|l| l.split('"').skip(1).step_by(2));
+    let names: Vec<&str> = names.into_iter().flatten().collect();
+    assert_eq!(names.len(), 32);
+    for name in names {
+        let sheet = art::sheet(&format!("/art/{name}.webp"));
+        assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
+    }
+    assert!(art::sheet("/art/../Cargo.webp").is_none());
+}
+
+#[test]
 fn whatever_a_page_sends_is_one_act_or_nothing() {
     assert_eq!(
         wire::read_act(b"\x00\x03Ann"),

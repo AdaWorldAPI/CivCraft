@@ -24,6 +24,7 @@ use crate::sim::{
     ACTIVITY_FACTOR, Base, Building, CityId, Contamination, Government, Production, Resource,
     Simulation, Tech, Terrain, Tile, Unit, UnitId, UnitKind, WorkKind, trace,
 };
+use crate::world::TerrainBase;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
@@ -118,7 +119,12 @@ pub struct SeenCity {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SeenTile {
     pub terrain: Terrain,
+    /// The ground under a forest, hills or mountains; for drawing it.
+    pub soil: TerrainBase,
     pub river: bool,
+    /// The edges that the river runs along, a bit for each of
+    /// [`EIGHT_WAY_DIRS`](super::EIGHT_WAY_DIRS).
+    pub river_edges: u8,
     /// Only a resource the seat can see (it has the reveal advance).
     pub resource: Option<Resource>,
     pub hut: bool,
@@ -600,7 +606,9 @@ impl<'a> SeatView<'a> {
         let tile = self.known_tile(x, y)?;
         Some(SeenTile {
             terrain: tile.terrain,
+            soil: tile.base_terrain,
             river: tile.river,
+            river_edges: tile.river_edges,
             resource: tile.active_resource(),
             hut: tile.hut,
             road: tile.road,

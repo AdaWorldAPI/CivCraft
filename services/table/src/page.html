@@ -48,14 +48,19 @@ input, select { background: #141a16; border: 1px solid var(--line); border-radiu
 <div id="door"><form>
   <h1>CivCraft</h1>
   <div id="about"></div>
-  <label>Your name<br><input id="name" maxlength="24" autocomplete="nickname" style="width:100%"></label>
-  <button class="main">Take your seat</button>
+  <div id="sit">
+    <label>Your name<br><input id="name" maxlength="24" autocomplete="nickname" style="width:100%"></label>
+    <button class="main">Take your seat</button>
+  </div>
 </form></div>
 <script src="/land.js"></script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const key = location.hash.slice(1);
+// A link opened where the table already is changes only what is behind the #, and a browser
+// does not load the page again for that.
+addEventListener("hashchange", () => location.reload());
 const colors = ["#d2483c", "#3f7fd0", "#d9a92f", "#8a55c0", "#3fa37a", "#d07a35", "#5fb5c8", "#c05590"];
 const colorOf = n => colors[n] || "#777";
 let names = null, S = null, picked = null, city = null, skipped = new Set(), view = { x: 0, y: 0, z: innerWidth > 760 ? .8 : .6 }, land = null, centred = false, busy = false;
@@ -127,10 +132,16 @@ function read(buffer) { // the order of `state` in wire.rs
   for (const c of s.cities) c.name = towns.get(c.id) || "";
   return s;
 }
+function noSeat() {
+  $("door").style.display = "grid"; $("sit").style.display = "none";
+  $("about").textContent = (key ? "This link belongs to no seat. Was it copied to the end?" : "Everybody at this table has a link of their own, and this address is only the first half of one.")
+    + " A friend gets theirs from the host. The host finds the link of the first seat in the log of the server, in the line “The first seat”.";
+}
 async function look() {
   const r = await fetch("/state?since=" + (S ? S.version : ""), { headers: { "x-seat": key } });
   if (r.status === 204) return;
-  if (!r.ok) { $("door").style.display = "grid"; $("about").textContent = await r.text(); $("door").querySelector("button").disabled = true; return; }
+  if (r.status === 403) { noSeat(); return; }
+  if (!r.ok) throw new Error(r.status);
   const old = S; S = read(await r.arrayBuffer()); S.at = Date.now();
   if (S.alive) land = Land.prepare(S);
   if (old && old.turn !== S.turn) { skipped.clear(); }
@@ -294,7 +305,7 @@ function select(label, options, value, change) {
 }
 function show() {
   if (!S || !names) return;
-  const door = $("door"); door.style.display = S.taken ? "none" : "grid";
+  const door = $("door"); door.style.display = S.taken ? "none" : "grid"; $("sit").style.display = "";
   if (!S.taken) { const others = S.seats.filter(s => s.who).map(s => s.name); $("about").textContent = (others.length ? `At the table: ${others.join(", ")}.` : "You are the first at the table.") + " A computer plays your seat until you take it."; return; }
   const me = S.seats[S.seat], top = [];
   top.push(el("span", {}, el("b", {}, "Turn " + S.turn)));
@@ -364,7 +375,12 @@ $("door").querySelector("form").onsubmit = e => { e.preventDefault(); act([1, 0]
 setInterval(clock, 1000);
 (async () => {
   $("say").textContent = "Loading the landscape …"; $("say").style.visibility = "visible";
-  try { await fetchNames(); await look(); $("say").style.visibility = "hidden"; } catch { say("The table cannot be reached."); }
+  // One lost answer among the many pictures is no reason to stay outside.
+  for (;;) {
+    try { await fetchNames(); await look(); break; }
+    catch { $("say").textContent = "The table cannot be reached. Trying again …"; await new Promise(r => setTimeout(r, 2000)); }
+  }
+  $("say").style.visibility = "hidden";
   setInterval(() => { if (!busy) look().catch(() => say("The table cannot be reached.")); }, 1000);
 })();
 </script>

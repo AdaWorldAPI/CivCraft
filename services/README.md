@@ -30,7 +30,7 @@ or `docker build -t civcraft .` in the top folder. The variables are in
 [`main.rs`](civcraft/src/main.rs).
 
 `/` shows everything the program knows, also what the nation itself cannot see.
-There is no password, so the service has no public address.
+There is no password, and nothing can be changed from outside: whoever has the address can read along.
 
 [`table`](table/README.md) is another service with a `Dockerfile` of its own. It is made for a
 public address: without the link to a seat there is nothing to see.

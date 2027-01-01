@@ -16,6 +16,7 @@ const SHEETS: &[(&str, &[u8])] = sheets! {
     "desert-grass-plains"
     "desert-plains-coast"
     "floodplains"
+    "freeciv/units"
     "grass-coast"
     "hills"
     "hills-forest"

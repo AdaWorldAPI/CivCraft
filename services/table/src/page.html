@@ -28,6 +28,8 @@ input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radiu
 #side section:last-child { border: 0; margin: 0; padding: 0 }
 #card { left: calc(50% - 162px); bottom: 14px; transform: translateX(-50%); width: max-content; max-width: min(600px, calc(100% - 590px)); min-width: 300px; padding: 13px 20px 15px; text-align: center }
 #card .row { justify-content: center }
+#card:has(.face) { padding-left: 152px }
+#card .face { position: absolute; left: 18px; top: calc(50% - 48px); margin: 0 }
 #card:empty, #side:empty, #top:empty { display: none }
 #end { position: fixed; right: 12px; bottom: 14px; width: 312px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: #f2e4c0; text-shadow: 0 1px 3px #000 }
 #end button { min-height: 60px; padding: 0 30px; border-radius: 30px; font: 600 20px/1 var(--titles) }
@@ -37,6 +39,7 @@ input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radiu
 .dim { color: var(--dim) }
 .bad { color: var(--bad) }
 .dot { display: inline-block; width: 13px; height: 13px; border-radius: 3px 3px 7px 7px; margin-right: 7px; border: 1px solid #0009; box-shadow: inset 0 2px 2px #fff6; vertical-align: -1px }
+.face { width: 128px; height: 96px; margin: -4px auto 0; background-repeat: no-repeat }
 .bar { height: 9px; margin-top: 4px; border: 1px solid #5d431b; border-radius: 3px; background: #0002; overflow: hidden }
 .bar i { display: block; height: 100%; background: linear-gradient(#7fb04b, #4d7a25) }
 .bar.make i { background: linear-gradient(#6c9bc9, #33628f) }
@@ -52,6 +55,7 @@ input, select { background: #fbf2d8; border: 1px solid var(--edge); border-radiu
   #top span { overflow: hidden; text-overflow: ellipsis; flex-shrink: 1 }
   #top > span:first-child, #top > span:nth-child(2) { flex-shrink: 0 }
   #small { display: none }
+  .face { float: right; margin: -14px -8px 0 4px }
   #side { left: 0; right: 0; bottom: 0; top: auto; width: auto; height: 42vh; max-height: none; border-radius: 12px 12px 0 0; padding-bottom: max(16px, env(safe-area-inset-bottom)) }
   #end { bottom: calc(42vh + 10px); pointer-events: none }
   #end button { min-height: 50px; padding: 0 24px; font-size: 18px; pointer-events: auto }
@@ -193,18 +197,6 @@ function beside(x, y, dx, dy) { const d = 2 * x + (y & 1) + dx, v = y + dy; let 
 function centre(o) { const [x, y] = at(o.x, o.y); view.x = x; view.y = y; }
 function shape(...points) { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
 const diamond = (x, y, s = 1) => shape([x, y - H / 2 * s], [x + W / 2 * s, y], [x, y + H / 2 * s], [x - W / 2 * s, y]);
-function icon(sort, x, y) {
-  g.strokeStyle = g.fillStyle = "#fff"; g.lineWidth = 2; g.lineCap = g.lineJoin = "round"; g.beginPath();
-  const l = (...p) => { g.moveTo(x + p[0], y + p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(x + p[i], y + p[i + 1]); };
-  if (sort === "settler") { l(-7, 5, 0, -6, 7, 5, -7, 5); l(0, -6, 0, 5); }
-  else if (sort === "worker") { l(-5, 6, 4, -4); l(-2, -6, 4, -4, 7, 2); }
-  else if (sort === "guard") { l(-5, -6, 5, -6, 5, 1, 0, 7, -5, 1, -5, -6); }
-  else if (sort === "rider") { l(-6, 5, -3, -3, 3, -6, 6, -2, 2, -1, 4, 6); }
-  else if (sort === "gun") { l(-6, 4, 6, -5); g.moveTo(x + 1, y + 5); g.arc(x - 2, y + 5, 3, 0, 7); }
-  else if (sort === "ship") { l(-7, 3, 7, 3, 4, 7, -4, 7, -7, 3); l(0, 3, 0, -7, 6, 0, 0, 0); }
-  else { l(-5, 6, 5, -6); l(-5, 1, 0, 6); }
-  g.stroke();
-}
 function bar(x, y, part) { g.fillStyle = "#000a"; g.fillRect(x - 10, y, 20, 3); g.fillStyle = part > .6 ? "#7ccf6a" : part > .3 ? "#e3b341" : "#e2705a"; g.fillRect(x - 10, y, 20 * part, 3); }
 function draw() {
   const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
@@ -238,13 +230,13 @@ function draw() {
   const chosen = unit(); if (chosen) all([chosen], (u, x, y) => { g.strokeStyle = "#fff"; g.lineWidth = 3; g.setLineDash([9, 7]); diamond(x, y, .95); g.stroke(); g.setLineDash([]); });
   all([...top1.values()], (u, x, y) => big(x, y, () => {
     if (S.cities.some(c => c.x === u.x && c.y === u.y)) { g.translate(-33, -1); g.scale(.72, .72); } else g.translate(0, -2); // beside a city, not before it
-    g.fillStyle = "#0005"; g.beginPath(); g.ellipse(0, 12, 11, 4, 0, 0, 7); g.fill();
-    const coin = g.createRadialGradient(-4, -5, 1, 0, 0, 13); coin.addColorStop(0, "#fff8"); coin.addColorStop(.5, "#fff0"); coin.addColorStop(1, "#0006");
-    g.fillStyle = "#6d4d1d"; g.beginPath(); g.arc(0, 0, 13.2, 0, 7); g.fill(); g.fillStyle = "#e0bf74"; g.beginPath(); g.arc(-.3, -.4, 12.4, 0, 7); g.fill();
-    g.fillStyle = colorOf(u.owner); g.beginPath(); g.arc(0, 0, 10.6, 0, 7); g.fill(); g.fillStyle = coin; g.fill();
-    if (u.owner === S.seat && !u.moves) { g.fillStyle = "#0006"; g.fill(); }
-    icon(names.u[u.kind].sort, 0, 0); bar(0, 14, Math.min(1, u.hp / (u.most || Math.max(u.hp, 3))));
-    const n = here.get(u.x + "," + u.y); if (n > 1) { g.fillStyle = "#000c"; g.beginPath(); g.arc(11, -9, 6.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 11, -8.5); }
+    // Whose it is says the base it stands on.
+    g.fillStyle = "#0006"; g.beginPath(); g.ellipse(0, 12.5, 13, 6, 0, 0, 7); g.fill();
+    g.fillStyle = colorOf(u.owner); g.strokeStyle = "#f0d48c"; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 11, 12, 5.3, 0, 0, 7); g.fill(); g.stroke();
+    if (u.owner === S.seat && !u.moves) g.globalAlpha = .6;
+    Land.unit(g, u.kind, 0, -4, 46); g.globalAlpha = 1;
+    bar(0, 18, Math.min(1, u.hp / (u.most || Math.max(u.hp, 3))));
+    const n = here.get(u.x + "," + u.y); if (n > 1) { g.fillStyle = "#000c"; g.beginPath(); g.arc(15, -15, 6.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 9px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n, 15, -14.5); }
   }));
   g.textAlign = "center"; g.textBaseline = "middle";
   all(S.cities, (c, x, y) => big(x, y + 36, () => {
@@ -381,7 +373,7 @@ function show() {
     }
     if (u) {
       const k = names.u[u.kind], t = tile(u.x, u.y);
-      below(k.name,
+      below(k.name, Land.face(u.kind),
         el("div", { class: "dim" }, `Attack ${k.a}, defence ${k.d}, moves ${k.m}. Health ${u.hp} of ${u.most}. On ${names.t[t[0] - 1]}${t[3] ? " with " + names.r[t[3] - 1] : ""}.`),
         el("div", { class: "row" },
           u.founds ? button("Found a city (B)", () => order(0), { class: "main" }) : null,

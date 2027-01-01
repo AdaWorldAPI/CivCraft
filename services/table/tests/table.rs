@@ -278,11 +278,24 @@ fn every_sheet_of_the_page_is_there() {
     let names = [list, ground].map(|l| l.split('"').skip(1).step_by(2));
     let names: Vec<&str> = names.into_iter().flatten().collect();
     assert_eq!(names.len(), 32);
-    for name in names.into_iter().chain(["cities", "parchment"]) {
+    for name in names
+        .into_iter()
+        .chain(["cities", "parchment", "freeciv/units"])
+    {
         let sheet = art::sheet(&format!("/art/{name}.webp"));
         assert_eq!(&sheet.expect(name)[8..12], b"WEBP");
     }
     assert!(art::sheet("/art/../Cargo.webp").is_none());
+}
+
+#[test]
+fn every_unit_has_its_picture() {
+    let pictures = include_str!("../art/freeciv/units.txt").lines();
+    let pictures: Vec<&str> = pictures.filter_map(|l| l.split('\t').next()).collect();
+    let names = civcraft_table::wire::names();
+    let units = names.lines().filter_map(|l| l.strip_prefix("u\t"));
+    let units: Vec<&str> = units.filter_map(|l| l.split('\t').next()).collect();
+    assert_eq!(pictures, units);
 }
 
 #[test]

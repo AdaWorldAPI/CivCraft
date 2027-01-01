@@ -35,10 +35,10 @@ use super::campaigns::{direction, should_attack, value_self};
 use super::constants::{
     AGGRESSION_EXPANSIONIST, AGGRESSION_MILITARISTIC, AGGRESSION_RELIGIOUS, AGGRESSIVE_AT,
     COUNTER_KEEP, COUNTER_TRIES, FRONT_WAR_SAFE_RATIO, HOLD_DISTANCE, HURRY_GOLD_PER_SHIELD,
-    K_CAPITAL, K_SIZE, MAX_RETIRES_PER_TURN, MAX_UPGRADES_PER_TURN, MIN_GARRISON,
-    MIN_GARRISON_EXPOSED, POP_RUSH_MIN_SIZE, PREPARE_SWITCH_SHIELDS, PRIOR_BASE, RECALL_MARGIN,
-    RUSH_MAX_GAP, RUSH_RESERVE_GOLD, THREAT_AGGRESSION, THREAT_SEARCH_FACTOR, THREAT_TURNS,
-    UNIT_CARRY_TURNS,
+    HURRY_SHIELDS_PER_CITIZEN, K_CAPITAL, K_SIZE, MAX_RETIRES_PER_TURN, MAX_UPGRADES_PER_TURN,
+    MIN_GARRISON, MIN_GARRISON_EXPOSED, POP_RUSH_MIN_SIZE, PREPARE_SWITCH_SHIELDS, PRIOR_BASE,
+    RECALL_MARGIN, RUSH_MAX_GAP, RUSH_RESERVE_GOLD, THREAT_AGGRESSION, THREAT_SEARCH_FACTOR,
+    THREAT_TURNS, UNIT_CARRY_TURNS,
 };
 use super::diplomacy::warned;
 use super::economy::{self, Ledger};
@@ -903,18 +903,38 @@ fn pop_rush(government: Government) -> bool {
     .contains(&government)
 }
 
-/// About how many defenders of this `kind` the city can still hurry: for gold
-/// while the reserve lasts, or for a citizen each down to size 1.
-pub(crate) fn hurried(view: &SeatView<'_>, city: &OwnCity, kind: UnitKind) -> usize {
+/// How many defenders the city can hurry one after the other, at most
+/// `kinds.len()`: the first of `kinds` at the price of its order as it stands,
+/// the next ones from a box with little in it. For gold while the reserve
+/// lasts, or for citizens, at most half of them at a time.
+pub(crate) fn hurried(view: &SeatView<'_>, city: &OwnCity, kinds: &[UnitKind]) -> usize {
     let government = view.government();
-    if gold_rush(government) {
-        let price = (HURRY_GOLD_PER_SHIELD * kind.stats().cost).max(1);
-        ((view.treasury() - RUSH_RESERVE_GOLD) / price).max(0) as usize
-    } else if pop_rush(government) {
-        (city.size - 1).max(0) as usize
-    } else {
-        0
-    }
+    let stored = view
+        .city_details(city.id)
+        .map_or(0, |details| details.shields_stored);
+    let missing = |k: usize, kind: &UnitKind| {
+        let stored = if k == 0 { stored } else { 0 };
+        (kind.stats().cost - stored).max(1)
+    };
+    let mut gold = view.treasury() - RUSH_RESERVE_GOLD;
+    let mut size = city.size;
+    let paid = kinds.iter().enumerate().take_while(|&(k, kind)| {
+        if gold_rush(government) {
+            let quoted = (k == 0 && city.production == Production::Unit(*kind))
+                .then(|| view.hurry_gold(city.id))
+                .flatten();
+            gold -= quoted.unwrap_or(HURRY_GOLD_PER_SHIELD * missing(k, kind));
+            gold >= 0
+        } else if pop_rush(government) {
+            let citizens = (missing(k, kind) as u32).div_ceil(HURRY_SHIELDS_PER_CITIZEN) as i32;
+            let most = size / 2;
+            size -= citizens;
+            citizens <= most
+        } else {
+            false
+        }
+    });
+    paid.count()
 }
 
 /// Whether one more unit's gold upkeep fits in E9's spare gold, or the

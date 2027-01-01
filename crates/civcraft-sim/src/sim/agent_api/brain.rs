@@ -176,6 +176,36 @@ fn forget_shown_news(sim: &mut Simulation, owner: usize, shown: usize) {
     feed.drain(..shown.min(feed.len()));
 }
 
+impl Simulation {
+    /// Opens the turn of `seat` between two rounds, for a seat whose player
+    /// does not decide inside [`SeatAgent::take_turn`] but while the game waits:
+    /// a person at a table. `act` sees and commands exactly what an agent in its
+    /// own turn does. It may be opened again and again in one round; what its
+    /// commands leave to decide waits in the view until the next round begins,
+    /// which settles it as after an agent's turn.
+    ///
+    /// `None`, and `act` is not called, for a seat that no agent plays, for a
+    /// fallen nation and once the game is over.
+    pub fn seat_session<T>(
+        &mut self,
+        seat: usize,
+        act: impl FnOnce(&mut SeatTurn<'_>) -> T,
+    ) -> Option<T> {
+        self.seat_agent(seat)?;
+        if !may_ask(self, seat) {
+            return None;
+        }
+        let (memory, kept) = take_memory(self, seat);
+        let enclosing = self.agent_turn.replace(seat);
+        let mut turn = SeatTurn::open(self, seat, memory);
+        let result = act(&mut turn);
+        let memory = turn.close();
+        self.agent_turn = enclosing;
+        store_memory(self, seat, memory, kept);
+        Some(result)
+    }
+}
+
 impl Brain for AgentBrain {
     fn plan_turn(&self, sim: &mut Simulation, owner: usize) -> bool {
         let Some(agent) = sim.seat_agent(owner) else {

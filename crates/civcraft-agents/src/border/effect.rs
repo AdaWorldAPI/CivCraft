@@ -118,11 +118,22 @@ pub(super) fn of_a_guard(
     // The attack comes on any turn from the first possible one until due.
     let first = e.arrival(view, now)?.saturating_sub(now);
     let last = first.max(LEADS[TACTICAL]);
-    let (alone, joined) = (siege(false, first), siege(true, first));
-    let gains: Vec<f64> = (first..=last)
-        .map(|turn| if ready <= turn { joined - alone } else { 0. })
-        .collect();
-    let mean = gains.iter().sum::<f64>() / gains.len() as f64;
+    // A later attack leaves Sonata more turns to hurry somebody, up to those on
+    // which it answers a threat at all.
+    let (mut alone, mut gains) = (0., Vec::new());
+    let mut before = None;
+    for turn in first..=last {
+        let warned = turn.min(seam::WARNED);
+        let (without, with) = match before {
+            Some((same, chances)) if same == warned => chances,
+            _ => (siege(false, turn), siege(true, turn)),
+        };
+        before = Some((warned, (without, with)));
+        alone += without;
+        gains.push(if ready <= turn { with - without } else { 0. });
+    }
+    let turns = gains.len() as f64;
+    let (alone, mean) = (alone / turns, gains.iter().sum::<f64>() / turns);
     Some(Effect {
         follow: alone,
         guard: alone + mean,
@@ -143,7 +154,7 @@ const STRIKES: usize = 3;
 
 /// An attack on a city that lasts for some turns. On each, every attacker that
 /// is left strikes once, and the best defender meets it. Wounds stay, and the
-/// city heals its own by one a turn.
+/// city heals its own.
 struct Siege<'a> {
     attack: Vec<f64>,
     /// `defense[a][d]` of defender `d` against attacker `a`, first those who
@@ -233,7 +244,7 @@ impl Siege<'_> {
             }
             for (hp, &(_, full)) in sides.1.iter_mut().zip(&self.health) {
                 if *hp > 0 {
-                    *hp = (*hp + 1).min(full);
+                    *hp = hp.saturating_add(self.garrison.heals).min(full);
                 }
             }
             let mut next = next;
@@ -281,6 +292,7 @@ mod tests {
             weight: 1.,
             trains: [UnitKind::Warrior, UnitKind::Spearman],
             hurried: 0,
+            heals: 1,
         }
     }
 

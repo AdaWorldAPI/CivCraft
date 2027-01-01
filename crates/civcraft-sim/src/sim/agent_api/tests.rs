@@ -1002,3 +1002,40 @@ fn news_from_before_the_turn_is_cleared_and_news_from_it_kept() {
         &[DiplomaticNews::ProposalRefused { by: RIVAL }]
     );
 }
+
+#[test]
+fn a_seat_session_plays_between_rounds_what_a_turn_would_play() {
+    let mut sim = campaign();
+    assert!(sim.set_agent_seat(SEAT, ANSWERS_WRONG));
+    // A seat that no agent plays has none.
+    assert_eq!(sim.seat_session(RIVAL, |_| ()), None);
+    let theirs = sim.units_owned_by(RIVAL).next().unwrap().id;
+    let founded = sim.seat_session(SEAT, |turn| {
+        assert!(!turn.apply(Command::Fortify(theirs)));
+        assert!(!turn.apply(Command::EndTurn));
+        turn.memory().push(7);
+        found_cities(turn);
+        turn.view().cities().len()
+    });
+    assert_eq!(founded, Some(1));
+    // It can be opened again in the same round, with what it kept.
+    let (turn, kept) = (sim.turn(), Some(vec![7]));
+    assert_eq!(sim.seat_session(SEAT, |turn| turn.memory().clone()), kept);
+    assert_eq!((sim.turn(), sim.is_agent_turn_open(SEAT)), (turn, false));
+    sim.simulate_turn();
+    assert_eq!(sim.seat_session(SEAT, |turn| turn.memory().clone()), kept);
+}
+
+#[test]
+fn a_seat_that_is_handed_over_sees_at_once() {
+    let in_sight = |sim: &mut Simulation| {
+        sim.seat_session(SEAT, |turn| {
+            let view = turn.view();
+            view.known_tiles().filter(|(_, _, t)| t.visible).count()
+        })
+    };
+    let mut sim = campaign();
+    assert!(sim.hand_over_seat(SEAT, ANSWERS_WRONG));
+    assert!(in_sight(&mut sim).unwrap() > 5);
+    assert!(!sim.hand_over_seat(SEAT, AgentId(77)));
+}

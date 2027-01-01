@@ -5,7 +5,7 @@ use civcraft_agents::AGENTS;
 use civcraft_sim::scenario::{HUMAN, UnitKind, fixtures::WorldBuilder};
 use decision_finder::judge::kept;
 use decision_finder::lane::Order;
-use decision_finder::{Loss, Options, find, load};
+use decision_finder::{Loss, Options, Watch, find, load};
 use std::path::PathBuf;
 
 const ROME: usize = 1;
@@ -87,6 +87,36 @@ fn a_defender_helps_the_turn_before_and_not_when_the_city_falls() {
         },
     );
     assert_eq!(again[0].tried[1].trials, before.trials);
+}
+
+#[test]
+fn a_rescue_is_played_on_with_the_same_dice_for_any_number_of_threads() {
+    let path = save("aftermath");
+    let (game, id) = load(&path, ROME, None).unwrap();
+    std::fs::remove_file(path).unwrap();
+    let case = |threads| {
+        let options = Options { threads, ..OPTIONS };
+        let mut watch = Watch::new(game.clone(), (ROME, id), options).unwrap();
+        let mut cases =
+            (0..OPTIONS.turns).flat_map(|_| watch.turn().into_iter().collect::<Vec<_>>());
+        cases.next().expect("a city falls")
+    };
+    let (two, three) = (case(2), case(3));
+    let turn = lost("aftermath-turn", &OPTIONS)[0].turn - 1;
+    let play = |order| two.aftermath((turn, order), &[1, 5], 0..32);
+    let (without, with) = (play(None), play(Some(Order::Hire)));
+    assert_eq!(three.aftermath((turn, None), &[1, 5], 0..32), without);
+    assert_eq!(two.aftermath((turn, None), &[1, 5], 8..16), without[8..16]);
+    for at in 0..2 {
+        let held =
+            |games: &[Vec<decision_finder::Standing>]| games.iter().filter(|g| g[at].city).count();
+        assert!(
+            held(&with) > held(&without),
+            "{} against {}",
+            held(&with),
+            held(&without)
+        );
+    }
 }
 
 #[test]
